@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Webhooks.Api/Webhooks.Api.csproj" />
+  </Folder>
+</Solution>
