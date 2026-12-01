@@ -485,3 +485,24 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+##
+## Webhooks project
+##
+
+# Environment files (real passwords/ports for docker compose); keep a sample
+.env.*
+!.env.example
+
+# Personal config overrides that shouldn't be shared
+appsettings.Local.json
+appsettings.*.Local.json
+compose.override.yaml
+compose.override.yml
+docker-compose.override.yml
+
+# ASP.NET Core Data Protection keys, if ever persisted to the file system
+DataProtection-Keys/
+
+# Claude Code local settings
+.claude/settings.local.json
