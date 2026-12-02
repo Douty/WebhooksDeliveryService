@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Microsoft.EntityFrameworkCore;
 using Webhook.Api.DTOs;
 using Webhook.Api.Infrastructure;
 public class SubscriptionEndpoints: IEndpoints
@@ -12,6 +13,11 @@ public class SubscriptionEndpoints: IEndpoints
         if (await IPCheck.ResolvePublicIPAsync(uri.Host, ct) is null)
             return "Url must resolve to a public address.";
         return null;
+    }
+    private static async Task<Subscription?> FindSubscription(Guid id, WebhooksDbContext db, CancellationToken ct)
+    {
+        return await db.Subscriptions.FindAsync([id], ct);;
+
     }
 
     private static IResult UrlProblem(string error) =>
@@ -102,6 +108,43 @@ public class SubscriptionEndpoints: IEndpoints
 
             return Results.Ok(new SubscriptionResponse(subscription.Id, subscription.Url,
                 subscription.EventTypes, subscription.CreatedAt, subscription.IsActive));
+        });
+
+        app.MapDelete("/subscriptions/{id:guid}", async (Guid id,  WebhooksDbContext db, CancellationToken ct) =>
+        {
+            var subscription = await FindSubscription(id, db, ct);
+            if (subscription is null)
+            {
+                return Results.NotFound();
+            }
+
+            db.Subscriptions.Remove(subscription);
+            await db.SaveChangesAsync(ct);
+
+            return Results.NoContent();
+        });
+        app.MapGet("/subscriptions", async (Guid? cursor, int? limit, WebhooksDbContext db, CancellationToken ct) =>
+        {
+            IQueryable<Subscription> query = db.Subscriptions.AsNoTracking();
+            if (cursor is not null)
+            {
+                query = query.Where(s => s.Id > cursor.Value);
+            }
+            var pageSize = Math.Clamp(limit ?? 20, 1, 100);
+
+            var rows = await query
+                .OrderBy(s => s.Id)
+                .Take(pageSize + 1)
+                .ToListAsync(ct);
+
+            var hasMore = rows.Count > pageSize;
+            var items = rows.Take(pageSize)
+                .Select(s => new SubscriptionResponse(s.Id, s.Url, s.EventTypes, s.CreatedAt, s.IsActive))
+                .ToList();
+                
+            Guid? nextCursor = hasMore ? items[^1].Id : null;
+
+            return Results.Ok(new SubscriptionPage(items, nextCursor));
         });
     }
 }

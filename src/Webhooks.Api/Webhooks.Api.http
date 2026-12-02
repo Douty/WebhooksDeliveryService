@@ -38,7 +38,7 @@ GET {{Webhooks_Api_HostAddress}}/health
 Accept: application/json
 
 ###
-POST {{Webhooks_Api_HostAddress}}/subscriptions/01a232f9-7b7c-780b-8e45-26d957c94e75/rotate-secret
+GET {{Webhooks_Api_HostAddress}}/subscriptions?limit=2
 Accept: application/json
 
 ###
