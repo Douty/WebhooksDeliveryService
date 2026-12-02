@@ -49,11 +49,19 @@ public class SubscriptionEndpoints: IEndpoints
             return Results.Created($"/subscriptions/{subscription.Id}", response);
         });
 
-        app.MapPost("/subscriptions/{id}/rotate-secret", async (string id) =>
+        app.MapPost("/subscriptions/{id:guid}/rotate-secret", async (Guid id, WebhooksDbContext db, CancellationToken ct) =>
         {
-            
-        });
-        
+            var subscription = await db.Subscriptions.FindAsync([id], ct);
+            if (subscription is null)
+            {
+                return Results.NotFound();
+            }
 
+            var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+            subscription.Secret = secret;
+            await db.SaveChangesAsync(ct);
+
+            return Results.Ok(new RotateSecretResponse(secret));
+        });
     }
 }
