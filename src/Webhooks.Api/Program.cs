@@ -11,20 +11,23 @@ builder.Services.AddValidation();
 builder.Services.AddDbContext<WebhooksDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Webhooks")));
 
+builder.Services.AddHttpClient("webhooks", client => client.Timeout = TimeSpan.FromSeconds(10))
+    .ConfigurePrimaryHttpMessageHandler(WebhookHttpHandler.Create);
+
 var app = builder.Build();
 
 
-app.UseExceptionHandler();     // unhandled exceptions -> 500 problem details (no stack traces to clients)
-app.UseStatusCodePages();      // empty 4xx/5xx responses -> problem details
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();          // /openapi/v1.json
+    app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();
 
-// Finds every class that implements IEndpoints and lets it map its routes
+
 var endpointTypes = typeof(Program).Assembly.GetTypes()
     .Where(t => t is { IsClass: true, IsAbstract: false } && t.IsAssignableTo(typeof(IEndpoints)));
 
