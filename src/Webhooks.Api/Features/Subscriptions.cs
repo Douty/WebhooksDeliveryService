@@ -49,5 +49,11 @@ public class SubscriptionEndpoints: IEndpoints
             return Results.Created($"/subscriptions/{subscription.Id}", response);
         });
 
+        app.MapPost("/subscriptions/{id}/rotate-secret", async (string id) =>
+        {
+            
+        });
+        
+
     }
 }

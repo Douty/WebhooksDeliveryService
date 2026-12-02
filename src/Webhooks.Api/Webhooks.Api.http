@@ -34,3 +34,7 @@ Content-Type: application/json
 {}
 
 ###
+GET {{Webhooks_Api_HostAddress}}/health
+Accept: application/json
+
+###

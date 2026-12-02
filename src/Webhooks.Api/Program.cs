@@ -14,6 +14,9 @@ builder.Services.AddDbContext<WebhooksDbContext>(options =>
 builder.Services.AddHttpClient("webhooks", client => client.Timeout = TimeSpan.FromSeconds(10))
     .ConfigurePrimaryHttpMessageHandler(WebhookHttpHandler.Create);
 
+
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<WebhooksDbContext>();
 var app = builder.Build();
 
 
@@ -26,6 +29,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.MapHealthChecks("/health");
 
 
 var endpointTypes = typeof(Program).Assembly.GetTypes()
