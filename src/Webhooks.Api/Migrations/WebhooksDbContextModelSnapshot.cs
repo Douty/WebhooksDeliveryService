@@ -16,7 +16,7 @@ partial class WebhooksDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201185651_InitialCreate";
+    public override string LastMigrationId => "20261202043422_AddSubscriptionIsActive";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -39,6 +39,9 @@ partial class WebhooksDbContextModelSnapshot : ModelSnapshot
                 b.PrimitiveCollection<string[]>("EventTypes")
                     .IsRequired()
                     .HasColumnType("text[]");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
 
                 b.Property<string>("Secret")
                     .IsRequired()

@@ -9,7 +9,8 @@ public sealed record SubscriptionResponse(
     Guid Id,
     string Url,
     string[] EventTypes,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool IsActive);
 
 public sealed record CreateSubscriptionResponse(
     SubscriptionResponse Subscription,

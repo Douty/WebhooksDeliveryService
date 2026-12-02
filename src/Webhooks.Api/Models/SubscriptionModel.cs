@@ -5,5 +5,6 @@ public class Subscription
     public required string Secret { get; set; }
     public required string[] EventTypes { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public bool IsActive {get; set;} = true;
     
 }
