@@ -44,7 +44,7 @@ public class EventsEndpoints: IEndpoints
             return Results.Accepted($"/events/{evt.Id}",
                 new CreateEventResponse(evt.Id, evt.Type, subscriptionIds.Count));
         });
-        
+
         app.MapGet("/events/{id:guid}", async (Guid id, WebhooksDbContext db, CancellationToken ct) =>
         {
            var evt = await db.Events.FindAsync([id], ct);
@@ -53,7 +53,7 @@ public class EventsEndpoints: IEndpoints
                return Results.NotFound();
            }
 
-           // One grouped query: e.g. [{Pending, 1}, {Succeeded, 2}]
+           
            var counts = await db.Deliveries
                .Where(d => d.EventId == id)
                .GroupBy(d => d.Status)
@@ -65,8 +65,7 @@ public class EventsEndpoints: IEndpoints
                counts.GetValueOrDefault(DeliveryStatus.Succeeded),
                counts.GetValueOrDefault(DeliveryStatus.Failed));
 
-           // Deserialize (not JsonDocument.Parse) so the element doesn't depend on a disposed document,
-           // and the payload goes out as real JSON instead of an escaped string
+           
            var payload = JsonSerializer.Deserialize<JsonElement>(evt.Payload);
 
            return Results.Ok(new EventResponse(evt.Id, evt.Type, payload, evt.CreatedAt, deliveries));

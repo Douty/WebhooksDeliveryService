@@ -146,5 +146,44 @@ public class SubscriptionEndpoints: IEndpoints
 
             return Results.Ok(new SubscriptionPage(items, nextCursor));
         });
+
+        app.MapGet("/subscriptions/{id:guid}/deliveries", async (Guid id, Guid? cursor, int? limit, 
+        DeliveryStatus? status, WebhooksDbContext db, CancellationToken ct) =>
+        {
+            if (!await db.Subscriptions.AnyAsync(s => s.Id == id, ct))
+            {
+                return Results.NotFound();
+            }
+
+            IQueryable<Delivery> query = db.Deliveries.AsNoTracking().Where(d => d.SubscriptionId == id);
+
+            if (status is not null)
+            {
+                query = query.Where(d => d.Status == status.Value);
+            }
+
+            if (cursor is not null)
+            {
+                query = query.Where(d => d.Id > cursor.Value);
+            }
+
+            var pageSize = Math.Clamp(limit ?? 20, 1, 100);
+
+            var rows = await query
+                .OrderBy(d => d.Id)
+                .Take(pageSize + 1)
+                .Select(d => new DeliveryResponse(d.Id, d.EventId, d.SubscriptionId, d.Event.Type, d.Status,
+                    d.AttemptCount, d.NextAttemptAt, d.LastAttemptAt, d.LastStatusCode, d.LastError))
+                .ToListAsync(ct);
+
+            var hasMore = rows.Count > pageSize;
+            var items = rows.Take(pageSize).ToList();
+
+            Guid? nextCursor = hasMore ? items[^1].Id : null;
+
+            return Results.Ok(new DeliveryPage(items, nextCursor));
+
+            
+        });
     }
 }

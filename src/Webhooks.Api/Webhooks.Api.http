@@ -42,3 +42,60 @@ GET {{Webhooks_Api_HostAddress}}/subscriptions?limit=2
 Accept: application/json
 
 ###
+
+# ---------- Events ----------
+# Tip: run "Create a subscription" above first so this event has someone to fan out to
+
+# Create an event -> 202 Accepted, "deliveries" = number of active matching subscriptions
+# @name createEvent
+POST {{Webhooks_Api_HostAddress}}/events
+Content-Type: application/json
+
+{
+  "type": "order.created",
+  "payload": { "orderId": 123, "total": 49.99 }
+}
+
+###
+
+# Get the event created above -> 200 with payload and delivery counts
+GET {{Webhooks_Api_HostAddress}}/events/{{createEvent.response.body.$.id}}
+Accept: application/json
+
+###
+
+# No one subscribes to this type -> 202 with "deliveries": 0 (event is still saved)
+POST {{Webhooks_Api_HostAddress}}/events
+Content-Type: application/json
+
+{
+  "type": "nobody.listens",
+  "payload": { "hello": "world" }
+}
+
+###
+
+# Payload is not an object -> 400
+POST {{Webhooks_Api_HostAddress}}/events
+Content-Type: application/json
+
+{
+  "type": "order.created",
+  "payload": "hello"
+}
+
+###
+
+# Missing type and payload -> 400
+POST {{Webhooks_Api_HostAddress}}/events
+Content-Type: application/json
+
+{}
+
+###
+
+# Unknown event -> 404
+GET {{Webhooks_Api_HostAddress}}/events/00000000-0000-0000-0000-000000000000
+Accept: application/json
+
+###
