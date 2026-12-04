@@ -22,6 +22,8 @@ builder.Services.AddHttpClient("webhooks", client => client.Timeout = TimeSpan.F
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<WebhooksDbContext>();
+
+builder.Services.AddScoped<DeliverySender>();
 var app = builder.Build();
 
 
