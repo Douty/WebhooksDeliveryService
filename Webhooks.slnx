@@ -2,4 +2,8 @@
   <Folder Name="/src/">
     <Project Path="src/Webhooks.Api/Webhooks.Api.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Webhooks.Api.IntegrationTests/Webhooks.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Webhooks.Api.UnitTests/Webhooks.Api.UnitTests.csproj" />
+  </Folder>
 </Solution>

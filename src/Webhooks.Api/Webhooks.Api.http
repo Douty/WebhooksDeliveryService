@@ -99,3 +99,125 @@ GET {{Webhooks_Api_HostAddress}}/events/00000000-0000-0000-0000-000000000000
 Accept: application/json
 
 ###
+
+# ---------- Deliveries & worker ----------
+# Run these in order. httpbin.org answers with the status code in its URL.
+
+# Subscriber that always answers 200 -> 201
+# @name okSub
+POST {{Webhooks_Api_HostAddress}}/subscriptions
+Content-Type: application/json
+
+{
+  "url": "https://httpbin.org/status/200",
+  "eventTypes": ["worker.test"]
+}
+
+###
+
+# Subscriber that always answers 503 -> 201
+# @name failSub
+POST {{Webhooks_Api_HostAddress}}/subscriptions
+Content-Type: application/json
+
+{
+  "url": "https://httpbin.org/status/503",
+  "eventTypes": ["worker.test"]
+}
+
+###
+
+# Event for both subscribers -> 202 with "deliveries": 2
+# @name workerEvent
+POST {{Webhooks_Api_HostAddress}}/events
+Content-Type: application/json
+
+{
+  "type": "worker.test",
+  "payload": { "orderId": 456 }
+}
+
+###
+
+# Wait ~2s for the worker -> 200, 1 item: "status": "Succeeded", "lastStatusCode": 200, "attemptCount": 1
+# @name okDeliveries
+GET {{Webhooks_Api_HostAddress}}/subscriptions/{{okSub.response.body.$.subscription.id}}/deliveries
+Accept: application/json
+
+###
+
+# -> 200, 1 item: "status": "Failed", "lastStatusCode": 503, "attemptCount": 1
+GET {{Webhooks_Api_HostAddress}}/subscriptions/{{failSub.response.body.$.subscription.id}}/deliveries
+Accept: application/json
+
+###
+
+# Event counts -> "deliveries": { "pending": 0, "succeeded": 1, "failed": 1 }
+GET {{Webhooks_Api_HostAddress}}/events/{{workerEvent.response.body.$.id}}
+Accept: application/json
+
+###
+
+# One delivery by id -> 200, same delivery as above with "eventType": "worker.test"
+GET {{Webhooks_Api_HostAddress}}/deliveries/{{okDeliveries.response.body.$.items[0].id}}
+Accept: application/json
+
+###
+
+# Status filter: the 200 subscriber has no failures -> 200 with "items": []
+GET {{Webhooks_Api_HostAddress}}/subscriptions/{{okSub.response.body.$.subscription.id}}/deliveries?status=Failed
+Accept: application/json
+
+###
+
+# Second event so the 200 subscriber has 2 deliveries -> 202 with "deliveries": 2
+POST {{Webhooks_Api_HostAddress}}/events
+Content-Type: application/json
+
+{
+  "type": "worker.test",
+  "payload": { "orderId": 789 }
+}
+
+###
+
+# Paging, page 1 -> 200, 1 item and a "nextCursor"
+# @name deliveriesPage1
+GET {{Webhooks_Api_HostAddress}}/subscriptions/{{okSub.response.body.$.subscription.id}}/deliveries?limit=1
+Accept: application/json
+
+###
+
+# Paging, page 2 -> 200, the other delivery and "nextCursor": null
+GET {{Webhooks_Api_HostAddress}}/subscriptions/{{okSub.response.body.$.subscription.id}}/deliveries?limit=1&cursor={{deliveriesPage1.response.body.$.nextCursor}}
+Accept: application/json
+
+###
+
+# Unknown status value -> 400
+GET {{Webhooks_Api_HostAddress}}/subscriptions/{{okSub.response.body.$.subscription.id}}/deliveries?status=Nope
+Accept: application/json
+
+###
+
+# Unknown subscription -> 404
+GET {{Webhooks_Api_HostAddress}}/subscriptions/00000000-0000-0000-0000-000000000000/deliveries
+Accept: application/json
+
+###
+
+# Unknown delivery -> 404
+GET {{Webhooks_Api_HostAddress}}/deliveries/00000000-0000-0000-0000-000000000000
+Accept: application/json
+
+###
+
+# Clean up -> 204 (cascade deletes their deliveries; the events stay)
+DELETE {{Webhooks_Api_HostAddress}}/subscriptions/{{okSub.response.body.$.subscription.id}}
+
+###
+
+# Clean up -> 204
+DELETE {{Webhooks_Api_HostAddress}}/subscriptions/{{failSub.response.body.$.subscription.id}}
+
+###
