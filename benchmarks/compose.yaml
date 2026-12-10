@@ -1,0 +1,72 @@
+name: webhooks-bench
+
+x-connection: &connection "Host=db;Port=5432;Database=webhooks_bench;Username=bench;Password=bench"
+
+x-bench: &bench
+  image: webhooks-benchmarks
+  build:
+    context: ..
+    dockerfile: benchmarks/Webhooks.Benchmarks/Dockerfile
+  volumes:
+    - ./results:/results
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: webhooks_bench
+      POSTGRES_USER: bench
+      POSTGRES_PASSWORD: bench
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bench -d webhooks_bench"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  seed:
+    <<: *bench
+    command: ["seed", "--connection", *connection, "--reset", "--output", "/results/1-seed.md"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  query:
+    <<: *bench
+    command: ["query", "--connection", *connection, "--output", "/results/2-query.md"]
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  worker-instant:
+    <<: *bench
+    command: ["worker", "--connection", *connection, "--deliveries", "20000", "--receiver-latency-ms", "0", "--output", "/results/3-worker-0ms.md"]
+    depends_on:
+      query:
+        condition: service_completed_successfully
+
+  worker-slow:
+    <<: *bench
+    command: ["worker", "--connection", *connection, "--deliveries", "1000", "--receiver-latency-ms", "50", "--output", "/results/4-worker-50ms.md"]
+    depends_on:
+      worker-instant:
+        condition: service_completed_successfully
+
+  api:
+    build:
+      context: ..
+      dockerfile: src/Webhooks.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Logging__LogLevel__Default: Warning
+      ConnectionStrings__Webhooks: *connection
+    depends_on:
+      worker-slow:
+        condition: service_completed_successfully
+
+  load:
+    <<: *bench
+    command: ["load", "--connection", *connection, "--base-url", "http://api:8080", "--wait-for-drain",
+              "--duration", "20", "--warmup", "5", "--concurrency", "32", "--output", "/results/5-load.md"]
+    depends_on:
+      api:
+        condition: service_started
