@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "webhooks-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["start", "--prefix", "src/Webhooks.Web"],
+      "port": 4200
+    }
+  ]
+}

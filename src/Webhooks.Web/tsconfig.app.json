@@ -3,7 +3,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": []
+    "types": ["@webgpu/types"]
   },
   "include": [
     "src/**/*.ts"
