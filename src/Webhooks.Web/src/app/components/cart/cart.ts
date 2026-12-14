@@ -1,0 +1,78 @@
+import { CurrencyPipe } from '@angular/common';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CursorShine } from '../../directives/cursor-shine';
+import { CartStore, MAX_QUANTITY } from '../../services/cart-store';
+import { OrderApi, toOrderLine } from '../../services/order-api';
+import { GlassContainer } from '../glass-container/glass-container';
+
+type CheckoutState = 'idle' | 'placing' | 'failed';
+
+@Component({
+  imports: [CurrencyPipe, CursorShine, GlassContainer],
+  selector: 'app-cart',
+  styleUrl: './cart.scss',
+  templateUrl: './cart.html',
+})
+export class Cart {
+  protected readonly cart = inject(CartStore);
+  protected readonly maxQuantity = MAX_QUANTITY;
+  protected readonly placedOrderTotal = signal<number | null>(null);
+  protected readonly checkoutState = signal<CheckoutState>('idle');
+  protected readonly placing = computed(() => this.checkoutState() === 'placing');
+  protected readonly itemCountLabel = computed(() => {
+    const count = this.cart.count();
+    return count === 1 ? '1 item' : `${count} items`;
+  });
+  private readonly orders = inject(OrderApi);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+
+  protected open(): void {
+    this.placedOrderTotal.set(null);
+    if (this.checkoutState() === 'failed') {
+      this.checkoutState.set('idle');
+    }
+    this.dialog().nativeElement.showModal();
+  }
+
+  protected close(): void {
+    this.dialog().nativeElement.close();
+  }
+
+  protected closeOnBackdrop(event: MouseEvent): void {
+    if (event.target === this.dialog().nativeElement) {
+      this.close();
+    }
+  }
+
+  protected checkout(): void {
+    if (this.placing()) {
+      return;
+    }
+
+    const lines = this.cart.items().map((item) => toOrderLine(item.product, item.quantity));
+    const total = this.cart.total();
+    this.checkoutState.set('placing');
+
+    this.orders
+      .placeOrder(lines)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.cart.clear();
+          this.placedOrderTotal.set(total);
+          this.checkoutState.set('idle');
+        },
+        error: () => this.checkoutState.set('failed'),
+      });
+  }
+}

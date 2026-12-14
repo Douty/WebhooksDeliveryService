@@ -1,0 +1,35 @@
+:host {
+  display: block;
+}
+
+.editor {
+  --glass-radius: 36px;
+  --glass-padding: clamp(1.25rem, 3vw, 2rem);
+
+  box-sizing: border-box;
+  max-height: calc(100dvh - 2 * var(--page-padding, 0px));
+  overflow-y: auto;
+}
+
+.editor-header {
+  margin-bottom: 1.5rem;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.subtitle {
+  margin: 0.35rem 0 0;
+  color: rgb(255 255 255 / 0.65);
+  font-size: 0.95rem;
+}
+
+.empty {
+  margin: 0;
+  padding: 2rem 1rem;
+  border: 1px dashed rgb(255 255 255 / 0.2);
+  border-radius: 18px;
+  color: rgb(255 255 255 / 0.6);
+  text-align: center;
+}

@@ -1,65 +1,78 @@
-<app-glass-container>
-  <h1>Welcome to my store!</h1>
+<main class="page">
+  <div class="store">
+    <app-batch-order-bar />
 
-  @for (product of products(); track product.id) {
-    @let quantity = quantityOf(product.id);
-    <article class="product">
-      <h2>{{ product.name }}</h2>
-      <p>{{ product.description }}</p>
-      <div class="purchase">
-        <p class="price">{{ product.price | currency }}</p>
-        <div class="actions">
-          <div class="quantity" role="group" [attr.aria-label]="'Quantity of ' + product.name">
-            <button
-              type="button"
-              class="frutiger-aero-button small"
-              appCursorShine
-              aria-label="Decrease quantity"
-              [disabled]="quantity <= 1"
-              (click)="changeQuantity(product.id, -1)"
-            >
-              −
-            </button>
-            <input
-              #quantityInput
-              type="number"
-              inputmode="numeric"
-              min="1"
-              [max]="maxQuantity"
-              [value]="quantity"
-              [attr.aria-label]="'Quantity of ' + product.name"
-              (change)="enterQuantity(product.id, quantityInput)"
-            />
-            <button
-              type="button"
-              class="frutiger-aero-button small"
-              appCursorShine
-              aria-label="Increase quantity"
-              [disabled]="quantity >= maxQuantity"
-              (click)="changeQuantity(product.id, 1)"
-            >
-              +
-            </button>
-          </div>
-          <button
-            type="button"
-            class="frutiger-aero-button small"
-            appCursorShine
-            (click)="buy(product)"
-          >
-            Buy
-          </button>
-        </div>
-      </div>
-      <p class="confirmation" role="status">
-        @if (lastOrder(); as order) {
-          @if (order.productId === product.id) {
-            Ordered {{ order.quantity }} × {{ product.name }} for {{ order.total | currency }}
-          }
+    <app-glass-container class="sheet">
+      <header class="store-header">
+        <h1>Welcome to my store!</h1>
+        <app-cart />
+      </header>
+
+      <section class="product-grid" aria-label="Products">
+        @for (product of products(); track product.id) {
+          @let quantity = quantityOf(product.id);
+          <app-glass-container class="product-card raised">
+            <article class="product">
+              <h2>{{ product.name }}</h2>
+              <p>{{ product.description }}</p>
+              <p class="price">{{ product.price | currency }}</p>
+              <div class="actions">
+                <div
+                  class="quantity"
+                  role="group"
+                  [attr.aria-label]="'Quantity of ' + product.name"
+                >
+                  <button
+                    type="button"
+                    class="frutiger-aero-button small round"
+                    appCursorShine
+                    aria-label="Decrease quantity"
+                    [disabled]="quantity <= 1"
+                    (click)="changeQuantity(product.id, -1)"
+                  >
+                    −
+                  </button>
+                  <input
+                    #quantityInput
+                    class="glass-input"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    [max]="maxQuantity"
+                    [value]="quantity"
+                    [attr.aria-label]="'Quantity of ' + product.name"
+                    (change)="enterQuantity(product.id, quantityInput)"
+                  />
+                  <button
+                    type="button"
+                    class="frutiger-aero-button small round"
+                    appCursorShine
+                    aria-label="Increase quantity"
+                    [disabled]="quantity >= maxQuantity"
+                    (click)="changeQuantity(product.id, 1)"
+                  >
+                    +
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  class="frutiger-aero-button small"
+                  appCursorShine
+                  (click)="addToCart(product)"
+                >
+                  Add to cart
+                </button>
+              </div>
+            </article>
+          </app-glass-container>
+        } @empty {
+          <app-glass-container class="product-card">
+            <p>No products yet.</p>
+          </app-glass-container>
         }
-      </p>
-    </article>
-  } @empty {
-    <p>No products yet.</p>
-  }
-</app-glass-container>
+      </section>
+    </app-glass-container>
+  </div>
+
+  <app-webhook-editor class="webhooks" />
+</main>

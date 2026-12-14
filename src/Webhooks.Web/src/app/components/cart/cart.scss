@@ -1,0 +1,242 @@
+:host {
+  display: block;
+}
+
+.view-cart {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  min-width: 1.5em;
+  height: 1.5em;
+  padding: 0 0.4em;
+  box-sizing: border-box;
+  border-radius: 9999px;
+  background: oklch(30% 0.08 196);
+  color: #fff;
+  font-size: 0.8em;
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.cart-dialog {
+  width: min(440px, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0;
+  transform: translateY(12px) scale(0.98);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease,
+    overlay 200ms ease allow-discrete,
+    display 200ms ease allow-discrete;
+
+  &[open] {
+    opacity: 1;
+    transform: none;
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+  }
+
+  &::backdrop {
+    background: rgb(0 0 0 / 0);
+    backdrop-filter: blur(0);
+    transition:
+      background 200ms ease,
+      backdrop-filter 200ms ease,
+      overlay 200ms ease allow-discrete,
+      display 200ms ease allow-discrete;
+  }
+
+  &[open]::backdrop {
+    background: rgb(0 0 0 / 0.6);
+    backdrop-filter: blur(3px);
+
+    @starting-style {
+      background: rgb(0 0 0 / 0);
+      backdrop-filter: blur(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &::backdrop {
+      transition: none;
+    }
+  }
+}
+
+.cart {
+  --glass-radius: 22px;
+  --glass-padding: 1.5rem;
+
+  max-height: calc(100dvh - 2rem);
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.cart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.count {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: rgb(255 255 255 / 0.65);
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
+  padding-block: 0.85rem;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.details {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.unit {
+  font-size: 0.85rem;
+  color: rgb(255 255 255 / 0.65);
+}
+
+.close,
+.remove {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.15);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.06);
+  color: rgb(255 255 255 / 0.75);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 200ms ease,
+    color 200ms ease;
+
+  &:hover,
+  &:focus-visible {
+    color: #fff;
+  }
+}
+
+.close:hover,
+.close:focus-visible {
+  background: rgb(255 255 255 / 0.16);
+}
+
+.remove {
+  justify-self: end;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: rgb(255 120 120 / 0.2);
+  }
+}
+
+.quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.amount {
+  min-width: 2ch;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.line-total {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(255 255 255 / 0.2);
+  font-size: 1.05rem;
+}
+
+.total {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.error {
+  margin: 1rem 0 0;
+  color: oklch(78% 0.14 25);
+  font-size: 0.9rem;
+}
+
+.checkout {
+  width: 100%;
+  margin-top: 1.25rem;
+}
+
+.empty {
+  margin: 0;
+  color: rgb(255 255 255 / 0.65);
+}
+
+.confirmation {
+  margin: 0.75rem 0 0;
+  color: oklch(85% 0.12 196);
+  font-size: 0.9rem;
+
+  &:empty {
+    margin: 0;
+  }
+}

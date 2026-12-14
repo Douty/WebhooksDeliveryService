@@ -1,0 +1,69 @@
+<app-glass-container class="bar">
+  <nav class="batch" aria-label="Batch orders">
+    <span class="title">Batch orders</span>
+
+    <span class="divider" aria-hidden="true"></span>
+
+    <label class="field">
+      <span class="label">Orders</span>
+      <input
+        #countInput
+        class="glass-input"
+        type="number"
+        inputmode="numeric"
+        min="1"
+        [max]="maxBatchSize"
+        [value]="count()"
+        [disabled]="sending()"
+        (change)="setCount(countInput)"
+      />
+    </label>
+
+    <span class="divider" aria-hidden="true"></span>
+
+    <label class="field">
+      <span class="label">Rate</span>
+      <input
+        #rateInput
+        type="range"
+        min="1"
+        [max]="maxRate"
+        [value]="rate()"
+        [disabled]="sending()"
+        [attr.aria-valuetext]="rate() + ' orders per second'"
+        (input)="setRate(rateInput)"
+      />
+      <span class="rate-value">{{ rate() }}/s</span>
+    </label>
+
+    <div class="status" role="status">
+      @if (sender.status() === 'idle') {
+        <span class="hint">≈ {{ estimatedSeconds() }}s to send</span>
+      } @else {
+        <progress
+          [class.sending]="sending()"
+          [value]="sender.completed()"
+          [max]="sender.total()"
+        ></progress>
+        <span>
+          {{ progressLabel() }}
+          @if (sender.failed()) {
+            <span class="failed">· {{ sender.failed() }} failed</span>
+          }
+        </span>
+      }
+    </div>
+
+    <span class="divider" aria-hidden="true"></span>
+
+    <button
+      type="button"
+      class="frutiger-aero-button medium send"
+      [class.stop]="sending()"
+      appCursorShine
+      (click)="toggle()"
+    >
+      {{ sending() ? 'Stop' : 'Send' }}
+    </button>
+  </nav>
+</app-glass-container>

@@ -1,0 +1,191 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.bar {
+  --glass-radius: 24px;
+  --glass-padding: 0.85rem 1rem 0.85rem 1.5rem;
+}
+
+.batch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.divider {
+  align-self: stretch;
+  width: 1px;
+  margin-block: 0.25rem;
+  background: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0),
+    rgb(255 255 255 / 0.45) 20%,
+    rgb(255 255 255 / 0.45) 80%,
+    rgb(255 255 255 / 0)
+  );
+
+  @container (max-width: 920px) {
+    display: none;
+  }
+}
+
+.title {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.label {
+  font-size: 0.85rem;
+  color: rgb(255 255 255 / 0.7);
+}
+
+.glass-input {
+  width: 4.5em;
+}
+
+input[type='range'] {
+  width: 9rem;
+  accent-color: oklch(78% 0.12 196);
+  cursor: pointer;
+}
+
+input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input[type='range']:focus-visible {
+  outline: 2px solid oklch(80% 0.12 196);
+  outline-offset: 2px;
+}
+
+.rate-value {
+  min-width: 3.5ch;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 10rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  color: rgb(255 255 255 / 0.6);
+}
+
+$progress-fill: linear-gradient(to right, oklch(70% 0.12 196), oklch(85% 0.12 196));
+$progress-sheen: linear-gradient(
+  105deg,
+  transparent 40%,
+  rgb(255 255 255 / 0.55) 50%,
+  transparent 60%
+);
+$progress-glow:
+  0 0 6px oklch(82% 0.14 196 / 0.55),
+  0 0 14px oklch(82% 0.14 196 / 0.25);
+$progress-glow-bright:
+  0 0 9px oklch(85% 0.14 196 / 0.8),
+  0 0 20px oklch(85% 0.14 196 / 0.4);
+
+@mixin progress-fill {
+  border-radius: 9999px;
+  background: $progress-fill;
+  box-shadow: $progress-glow;
+}
+
+@mixin progress-fill-sending {
+  background:
+    $progress-sheen 0 0 / 300% 100% no-repeat,
+    $progress-fill;
+  animation:
+    progress-sheen 1.6s linear infinite,
+    progress-pulse 1.6s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes progress-sheen {
+  from {
+    background-position:
+      100% 0,
+      0 0;
+  }
+
+  to {
+    background-position:
+      0% 0,
+      0 0;
+  }
+}
+
+@keyframes progress-pulse {
+  50% {
+    box-shadow: $progress-glow-bright;
+  }
+}
+
+progress {
+  flex: 1;
+  min-width: 4rem;
+  max-width: 10rem;
+  height: 0.5rem;
+  border: none;
+  border-radius: 9999px;
+  background: rgb(0 0 0 / 0.3);
+  appearance: none;
+
+  &::-webkit-progress-bar {
+    border-radius: 9999px;
+    background: rgb(0 0 0 / 0.3);
+  }
+
+  &::-webkit-progress-value {
+    @include progress-fill;
+    transition: inline-size 150ms ease;
+  }
+
+  &::-moz-progress-bar {
+    @include progress-fill;
+  }
+
+  &.sending::-webkit-progress-value {
+    @include progress-fill-sending;
+  }
+
+  &.sending::-moz-progress-bar {
+    @include progress-fill-sending;
+  }
+}
+
+.failed {
+  color: oklch(78% 0.14 25);
+}
+
+.send {
+  min-width: 6.5rem;
+
+  &.stop {
+    --hue: 25;
+  }
+
+  @container (max-width: 920px) {
+    margin-left: auto;
+  }
+}

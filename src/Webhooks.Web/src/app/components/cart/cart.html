@@ -1,0 +1,104 @@
+<button
+  type="button"
+  class="frutiger-aero-button medium view-cart"
+  appCursorShine
+  aria-haspopup="dialog"
+  [attr.aria-label]="cart.count() ? 'View cart, ' + itemCountLabel() : null"
+  (click)="open()"
+>
+  View cart
+  @if (cart.count()) {
+    <span class="badge" aria-hidden="true">{{ cart.count() }}</span>
+  }
+</button>
+
+<dialog #dialog class="cart-dialog" aria-labelledby="cart-title" (click)="closeOnBackdrop($event)">
+  <app-glass-container class="cart raised">
+    <header class="cart-header">
+      <h2 id="cart-title">
+        Cart
+        @if (cart.count()) {
+          <span class="count">{{ itemCountLabel() }}</span>
+        }
+      </h2>
+      <button type="button" class="close" aria-label="Close cart" (click)="close()">×</button>
+    </header>
+
+    @if (cart.items().length) {
+      <ul class="items">
+        @for (item of cart.items(); track item.product.id) {
+          <li class="item">
+            <div class="details">
+              <span class="name">{{ item.product.name }}</span>
+              <span class="unit">{{ item.product.price | currency }} each</span>
+            </div>
+            <button
+              type="button"
+              class="remove"
+              [attr.aria-label]="'Remove ' + item.product.name + ' from cart'"
+              [disabled]="placing()"
+              (click)="cart.remove(item.product.id)"
+            >
+              ×
+            </button>
+            <div
+              class="quantity"
+              role="group"
+              [attr.aria-label]="'Quantity of ' + item.product.name + ' in cart'"
+            >
+              <button
+                type="button"
+                class="frutiger-aero-button small round"
+                appCursorShine
+                aria-label="Decrease quantity"
+                [disabled]="placing() || item.quantity <= 1"
+                (click)="cart.setQuantity(item.product.id, item.quantity - 1)"
+              >
+                −
+              </button>
+              <span class="amount">{{ item.quantity }}</span>
+              <button
+                type="button"
+                class="frutiger-aero-button small round"
+                appCursorShine
+                aria-label="Increase quantity"
+                [disabled]="placing() || item.quantity >= maxQuantity"
+                (click)="cart.setQuantity(item.product.id, item.quantity + 1)"
+              >
+                +
+              </button>
+            </div>
+            <span class="line-total">{{ item.product.price * item.quantity | currency }}</span>
+          </li>
+        }
+      </ul>
+
+      <div class="summary">
+        <span>Total</span>
+        <span class="total">{{ cart.total() | currency }}</span>
+      </div>
+
+      @if (checkoutState() === 'failed') {
+        <p class="error" role="alert">Couldn't place your order. Please try again.</p>
+      }
+
+      <button
+        type="button"
+        class="frutiger-aero-button medium checkout"
+        appCursorShine
+        [disabled]="placing()"
+        (click)="checkout()"
+      >
+        {{ placing() ? 'Placing order…' : 'Checkout' }}
+      </button>
+    } @else {
+      <p class="empty">Your cart is empty.</p>
+    }
+
+    <p class="confirmation" role="status">
+      @if (!cart.items().length && placedOrderTotal() !== null) {
+        Order placed for {{ placedOrderTotal() | currency }}
+      }
+    </p>
+  </app-glass-container>
+</dialog>
