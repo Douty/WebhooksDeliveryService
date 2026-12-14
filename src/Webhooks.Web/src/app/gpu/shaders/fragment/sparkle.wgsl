@@ -3,11 +3,11 @@ struct FragmentIn {
   @location(1) brightness: f32,
 };
 
-const DOT_FALLOFF = 5.0;
+const DOT_FALLOFF: f32 = 5.0;
 
 @fragment
-fn main(in: FragmentIn) -> @location(0) vec4f {
-  let distanceSquared = dot(in.quadUv, in.quadUv);
-  let glow = in.brightness * exp(-distanceSquared * DOT_FALLOFF);
+fn main(fragmentIn: FragmentIn) -> @location(0) vec4f {
+  let distanceSquared: f32 = dot(fragmentIn.quadUv, fragmentIn.quadUv);
+  let glow: f32 = fragmentIn.brightness * exp(-distanceSquared * DOT_FALLOFF);
   return vec4f(vec3f(glow), glow);
 }

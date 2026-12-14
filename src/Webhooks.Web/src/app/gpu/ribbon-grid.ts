@@ -1,21 +1,16 @@
-export interface RibbonMesh {
-  vertexBuffer: GPUBuffer;
-  indexBuffer: GPUBuffer;
-  indexCount: number;
+import { RIBBON_COLUMNS, RIBBON_ROWS } from './wave-config';
+
+export interface RibbonGrid {
+  vertices: Float32Array;
+  indices: Uint32Array;
 }
 
-export const RIBBON_VERTEX_LAYOUT: GPUVertexBufferLayout = {
-  arrayStride: 2 * Float32Array.BYTES_PER_ELEMENT,
-  attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x2' }],
-};
+export const RIBBON_VERTEX_STRIDE = 2 * Float32Array.BYTES_PER_ELEMENT;
 
-export function createRibbonMesh(device: GPUDevice, columns: number, rows: number): RibbonMesh {
-  const vertices = createGridVertices(columns, rows);
-  const indices = createGridIndices(columns, rows);
+export function createRibbonGrid(columns = RIBBON_COLUMNS, rows = RIBBON_ROWS): RibbonGrid {
   return {
-    vertexBuffer: uploadBuffer(device, vertices, GPUBufferUsage.VERTEX),
-    indexBuffer: uploadBuffer(device, indices, GPUBufferUsage.INDEX),
-    indexCount: indices.length,
+    vertices: createGridVertices(columns, rows),
+    indices: createGridIndices(columns, rows),
   };
 }
 
@@ -46,17 +41,4 @@ function createGridIndices(columns: number, rows: number): Uint32Array {
     }
   }
   return indices;
-}
-
-function uploadBuffer(
-  device: GPUDevice,
-  data: Float32Array | Uint32Array,
-  usage: GPUBufferUsageFlags,
-): GPUBuffer {
-  const buffer = device.createBuffer({
-    size: data.byteLength,
-    usage: usage | GPUBufferUsage.COPY_DST,
-  });
-  device.queue.writeBuffer(buffer, 0, data);
-  return buffer;
 }

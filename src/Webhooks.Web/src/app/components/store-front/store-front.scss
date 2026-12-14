@@ -1,0 +1,11 @@
+:host {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 2rem;
+}
+
+app-glass-container {
+  width: min(100%, 480px);
+}

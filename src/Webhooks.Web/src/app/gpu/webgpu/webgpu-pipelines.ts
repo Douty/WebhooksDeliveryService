@@ -1,20 +1,10 @@
-import sceneUniforms from './shaders/shared/scene-uniforms.wgsl';
-import ribbonHeight from './shaders/shared/ribbon-height.wgsl';
-import layerBindings from './shaders/shared/layer-bindings.wgsl';
-import fullscreenVertex from './shaders/vertex/fullscreen.wgsl';
-import ribbonVertex from './shaders/vertex/ribbon.wgsl';
-import sparkleVertex from './shaders/vertex/sparkle.wgsl';
-import backgroundFragment from './shaders/fragment/background.wgsl';
-import ribbonFragment from './shaders/fragment/ribbon.wgsl';
-import sparkleFragment from './shaders/fragment/sparkle.wgsl';
-import blurFragment from './shaders/fragment/blur.wgsl';
-import compositeFragment from './shaders/fragment/composite.wgsl';
-import { RIBBON_VERTEX_LAYOUT } from './ribbon-mesh';
+import { SHADER_SOURCES, ShaderSource } from '../shaders/shader-sources';
+import { RIBBON_VERTEX_STRIDE } from '../ribbon-grid';
+import { MSAA_SAMPLE_COUNT } from '../wave-config';
 
 export const LAYER_FORMAT: GPUTextureFormat = 'rgba16float';
-export const MSAA_SAMPLE_COUNT = 4;
 
-export interface WavePipelines {
+export interface WebGpuPipelines {
   background: GPURenderPipeline;
   ribbon: GPURenderPipeline;
   sparkles: GPURenderPipeline;
@@ -25,13 +15,17 @@ export interface WavePipelines {
 
 interface PipelineOptions {
   bindGroupLayout: GPUBindGroupLayout;
-  vertexShader: string;
-  fragmentShader: string;
+  shader: ShaderSource;
   targetFormat: GPUTextureFormat;
   blend?: GPUBlendState;
   vertexBuffers?: GPUVertexBufferLayout[];
   sampleCount?: number;
 }
+
+const RIBBON_VERTEX_LAYOUT: GPUVertexBufferLayout = {
+  arrayStride: RIBBON_VERTEX_STRIDE,
+  attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x2' }],
+};
 
 const ADDITIVE_BLEND: GPUBlendState = {
   color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
@@ -56,25 +50,23 @@ export function createLayerLayout(device: GPUDevice): GPUBindGroupLayout {
   });
 }
 
-export function createWavePipelines(
+export function createWebGpuPipelines(
   device: GPUDevice,
   canvasFormat: GPUTextureFormat,
   sceneLayout: GPUBindGroupLayout,
   layerLayout: GPUBindGroupLayout,
-): WavePipelines {
+): WebGpuPipelines {
   const build = (options: PipelineOptions) => createPipeline(device, options);
 
   return {
     background: build({
       bindGroupLayout: sceneLayout,
-      vertexShader: fullscreenVertex,
-      fragmentShader: sceneUniforms + backgroundFragment,
+      shader: SHADER_SOURCES.background,
       targetFormat: canvasFormat,
     }),
     ribbon: build({
       bindGroupLayout: sceneLayout,
-      vertexShader: sceneUniforms + ribbonHeight + ribbonVertex,
-      fragmentShader: sceneUniforms + ribbonFragment,
+      shader: SHADER_SOURCES.ribbon,
       targetFormat: LAYER_FORMAT,
       blend: ADDITIVE_BLEND,
       vertexBuffers: [RIBBON_VERTEX_LAYOUT],
@@ -82,29 +74,25 @@ export function createWavePipelines(
     }),
     sparkles: build({
       bindGroupLayout: sceneLayout,
-      vertexShader: sceneUniforms + ribbonHeight + sparkleVertex,
-      fragmentShader: sparkleFragment,
+      shader: SHADER_SOURCES.sparkles,
       targetFormat: LAYER_FORMAT,
       blend: ADDITIVE_BLEND,
       sampleCount: MSAA_SAMPLE_COUNT,
     }),
     horizontalBlur: build({
       bindGroupLayout: layerLayout,
-      vertexShader: fullscreenVertex,
-      fragmentShader: layerBindings + blurFragment,
+      shader: SHADER_SOURCES.blur,
       targetFormat: LAYER_FORMAT,
     }),
     verticalGlow: build({
       bindGroupLayout: layerLayout,
-      vertexShader: fullscreenVertex,
-      fragmentShader: layerBindings + blurFragment,
+      shader: SHADER_SOURCES.blur,
       targetFormat: canvasFormat,
       blend: ADDITIVE_BLEND,
     }),
     sharpComposite: build({
       bindGroupLayout: layerLayout,
-      vertexShader: fullscreenVertex,
-      fragmentShader: layerBindings + compositeFragment,
+      shader: SHADER_SOURCES.composite,
       targetFormat: canvasFormat,
       blend: ADDITIVE_BLEND,
     }),
@@ -115,12 +103,12 @@ function createPipeline(device: GPUDevice, options: PipelineOptions): GPURenderP
   return device.createRenderPipeline({
     layout: device.createPipelineLayout({ bindGroupLayouts: [options.bindGroupLayout] }),
     vertex: {
-      module: device.createShaderModule({ code: options.vertexShader }),
+      module: device.createShaderModule({ code: options.shader.vertex }),
       entryPoint: 'main',
       buffers: options.vertexBuffers ?? [],
     },
     fragment: {
-      module: device.createShaderModule({ code: options.fragmentShader }),
+      module: device.createShaderModule({ code: options.shader.fragment }),
       entryPoint: 'main',
       targets: [{ format: options.targetFormat, blend: options.blend }],
     },

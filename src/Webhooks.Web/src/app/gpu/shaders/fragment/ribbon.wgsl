@@ -4,20 +4,20 @@ struct FragmentIn {
   @location(2) edgeFade: f32,
 };
 
-const LIGHT_DIRECTION = vec3f(-0.2, 0.55, -0.8);
-const RIM_SHARPNESS = 7.0;
-const RIM_BRIGHTNESS = 0.9;
-const BASE_BRIGHTNESS = 0.025;
-const GLINT_SHININESS = 60.0;
-const GLINT_BRIGHTNESS = 1.8;
-const SHEEN_SPEED = 0.06;
-const SHEEN_TRAVEL_DISTANCE = 9.0;
-const SHEEN_TIGHTNESS = 1.5;
-const SHEEN_BRIGHTNESS = 1.2;
-const THEME_TINT_AMOUNT = 0.2;
+const LIGHT_DIRECTION: vec3f = vec3f(-0.2, 0.55, -0.8);
+const RIM_SHARPNESS: f32 = 7.0;
+const RIM_BRIGHTNESS: f32 = 0.9;
+const BASE_BRIGHTNESS: f32 = 0.025;
+const GLINT_SHININESS: f32 = 60.0;
+const GLINT_BRIGHTNESS: f32 = 1.8;
+const SHEEN_SPEED: f32 = 0.06;
+const SHEEN_TRAVEL_DISTANCE: f32 = 9.0;
+const SHEEN_TIGHTNESS: f32 = 1.5;
+const SHEEN_BRIGHTNESS: f32 = 1.2;
+const THEME_TINT_AMOUNT: f32 = 0.2;
 
 fn normalFacingCamera(normal: vec3f, toCamera: vec3f) -> vec3f {
-  let unitNormal = normalize(normal);
+  let unitNormal: vec3f = normalize(normal);
   return select(unitNormal, -unitNormal, dot(unitNormal, toCamera) < 0.0);
 }
 
@@ -26,24 +26,24 @@ fn rimLight(grazing: f32) -> f32 {
 }
 
 fn specularGlint(normal: vec3f, toCamera: vec3f) -> f32 {
-  let halfway = normalize(normalize(LIGHT_DIRECTION) + toCamera);
+  let halfway: vec3f = normalize(normalize(LIGHT_DIRECTION) + toCamera);
   return pow(max(dot(normal, halfway), 0.0), GLINT_SHININESS) * GLINT_BRIGHTNESS;
 }
 
 fn movingSheen(worldX: f32, grazing: f32) -> f32 {
-  let sheenX = fract(scene.time * SHEEN_SPEED) * SHEEN_TRAVEL_DISTANCE - SHEEN_TRAVEL_DISTANCE * 0.5;
-  let distanceToSheen = worldX - sheenX;
+  let sheenX: f32 = fract(scene.time * SHEEN_SPEED) * SHEEN_TRAVEL_DISTANCE - SHEEN_TRAVEL_DISTANCE * 0.5;
+  let distanceToSheen: f32 = worldX - sheenX;
   return exp(-distanceToSheen * distanceToSheen * SHEEN_TIGHTNESS) * grazing * grazing * SHEEN_BRIGHTNESS;
 }
 
 @fragment
-fn main(in: FragmentIn) -> @location(0) vec4f {
-  let toCamera = normalize(scene.cameraPosition.xyz - in.worldPosition);
-  let normal = normalFacingCamera(in.normal, toCamera);
-  let grazing = 1.0 - dot(normal, toCamera);
+fn main(fragmentIn: FragmentIn) -> @location(0) vec4f {
+  let toCamera: vec3f = normalize(scene.cameraPosition.xyz - fragmentIn.worldPosition);
+  let normal: vec3f = normalFacingCamera(fragmentIn.normal, toCamera);
+  let grazing: f32 = max(1.0 - dot(normal, toCamera), 0.0);
 
-  let lighting = rimLight(grazing) + specularGlint(normal, toCamera) + movingSheen(in.worldPosition.x, grazing);
-  let brightness = lighting * in.edgeFade * scene.fadeIn;
-  let ribbonColor = mix(vec3f(1.0), scene.themeColor.rgb, THEME_TINT_AMOUNT);
+  let lighting: f32 = rimLight(grazing) + specularGlint(normal, toCamera) + movingSheen(fragmentIn.worldPosition.x, grazing);
+  let brightness: f32 = lighting * fragmentIn.edgeFade * scene.fadeIn;
+  let ribbonColor: vec3f = mix(vec3f(1.0), scene.themeColor.rgb, THEME_TINT_AMOUNT);
   return vec4f(ribbonColor * brightness, brightness);
 }

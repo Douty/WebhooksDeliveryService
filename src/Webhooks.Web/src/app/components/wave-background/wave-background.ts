@@ -7,6 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { createWaveRenderer } from '../../gpu/create-wave-renderer';
 import { WaveRenderer } from '../../gpu/wave-renderer';
 
 @Component({
@@ -14,11 +15,11 @@ import { WaveRenderer } from '../../gpu/wave-renderer';
   selector: 'app-wave-background',
   styleUrl: './wave-background.scss',
   templateUrl: './wave-background.html',
-  host: { '[class.no-gpu]': 'webGpuUnavailable()' },
+  host: { '[class.no-gpu]': 'gpuUnavailable()' },
 })
 export class WaveBackground {
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
-  protected readonly webGpuUnavailable = signal(false);
+  protected readonly gpuUnavailable = signal(false);
   private renderer: WaveRenderer | null = null;
   private destroyed = false;
 
@@ -30,12 +31,12 @@ export class WaveBackground {
   private async startRenderer(): Promise<void> {
     this.renderer = await this.createRenderer();
     if (this.destroyed) this.renderer?.destroy();
-    else if (!this.renderer) this.webGpuUnavailable.set(true);
+    else if (!this.renderer) this.gpuUnavailable.set(true);
   }
 
   private async createRenderer(): Promise<WaveRenderer | null> {
     try {
-      return await WaveRenderer.create(this.canvas().nativeElement);
+      return await createWaveRenderer(this.canvas().nativeElement);
     } catch (error) {
       console.error(error);
       return null;

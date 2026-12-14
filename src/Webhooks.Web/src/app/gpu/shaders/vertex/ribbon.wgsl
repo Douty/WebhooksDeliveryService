@@ -5,37 +5,37 @@ struct VertexOut {
   @location(2) edgeFade: f32,
 };
 
-const RIBBON_HALF_WIDTH = 3.4;
-const RIBBON_HALF_DEPTH = 0.9;
-const END_FADE_WIDTH = 0.1;
-const DEPTH_FADE_WIDTH = 0.3;
-const BACK_SHEET_DIMMING = 0.35;
-const NORMAL_SAMPLE_STEP = 0.01;
+const RIBBON_HALF_WIDTH: f32 = 3.4;
+const RIBBON_HALF_DEPTH: f32 = 0.9;
+const END_FADE_WIDTH: f32 = 0.1;
+const DEPTH_FADE_WIDTH: f32 = 0.3;
+const BACK_SHEET_DIMMING: f32 = 0.35;
+const NORMAL_SAMPLE_STEP: f32 = 0.01;
 
 fn ribbonNormal(x: f32, z: f32, sheetIndex: f32) -> vec3f {
-  let offset = NORMAL_SAMPLE_STEP;
-  let slopeAlongX = (ribbonHeight(x + offset, z, sheetIndex) - ribbonHeight(x - offset, z, sheetIndex)) / (2.0 * offset);
-  let slopeAlongZ = (ribbonHeight(x, z + offset, sheetIndex) - ribbonHeight(x, z - offset, sheetIndex)) / (2.0 * offset);
+  let offset: f32 = NORMAL_SAMPLE_STEP;
+  let slopeAlongX: f32 = (ribbonHeight(x + offset, z, sheetIndex) - ribbonHeight(x - offset, z, sheetIndex)) / (2.0 * offset);
+  let slopeAlongZ: f32 = (ribbonHeight(x, z + offset, sheetIndex) - ribbonHeight(x, z - offset, sheetIndex)) / (2.0 * offset);
   return vec3f(-slopeAlongX, 1.0, -slopeAlongZ);
 }
 
-fn ribbonEdgeFade(gridUv: vec2f) -> f32 {
-  let fadeAtEnds = smoothstep(0.0, END_FADE_WIDTH, gridUv.x) * smoothstep(1.0, 1.0 - END_FADE_WIDTH, gridUv.x);
-  let fadeAtFrontAndBack = smoothstep(0.0, DEPTH_FADE_WIDTH, gridUv.y) * smoothstep(1.0, 1.0 - DEPTH_FADE_WIDTH, gridUv.y);
+fn ribbonEdgeFade(grid: vec2f) -> f32 {
+  let fadeAtEnds: f32 = smoothstep(0.0, END_FADE_WIDTH, grid.x) * smoothstep(1.0, 1.0 - END_FADE_WIDTH, grid.x);
+  let fadeAtFrontAndBack: f32 = smoothstep(0.0, DEPTH_FADE_WIDTH, grid.y) * smoothstep(1.0, 1.0 - DEPTH_FADE_WIDTH, grid.y);
   return fadeAtEnds * fadeAtFrontAndBack;
 }
 
 @vertex
 fn main(@location(0) gridUv: vec2f, @builtin(instance_index) sheet: u32) -> VertexOut {
-  let sheetIndex = f32(sheet);
-  let x = mix(-RIBBON_HALF_WIDTH, RIBBON_HALF_WIDTH, gridUv.x);
-  let z = mix(-RIBBON_HALF_DEPTH, RIBBON_HALF_DEPTH, gridUv.y);
-  let worldPosition = vec3f(x, ribbonHeight(x, z, sheetIndex), z);
+  let sheetIndex: f32 = f32(sheet);
+  let x: f32 = mix(-RIBBON_HALF_WIDTH, RIBBON_HALF_WIDTH, gridUv.x);
+  let z: f32 = mix(-RIBBON_HALF_DEPTH, RIBBON_HALF_DEPTH, gridUv.y);
+  let worldPosition: vec3f = vec3f(x, ribbonHeight(x, z, sheetIndex), z);
 
-  var out: VertexOut;
-  out.clipPosition = scene.viewProjection * vec4f(worldPosition, 1.0);
-  out.worldPosition = worldPosition;
-  out.normal = ribbonNormal(x, z, sheetIndex);
-  out.edgeFade = ribbonEdgeFade(gridUv) * (1.0 - sheetIndex * BACK_SHEET_DIMMING);
-  return out;
+  var vertexOut: VertexOut;
+  vertexOut.clipPosition = scene.viewProjection * vec4f(worldPosition, 1.0);
+  vertexOut.worldPosition = worldPosition;
+  vertexOut.normal = ribbonNormal(x, z, sheetIndex);
+  vertexOut.edgeFade = ribbonEdgeFade(gridUv) * (1.0 - sheetIndex * BACK_SHEET_DIMMING);
+  return vertexOut;
 }
