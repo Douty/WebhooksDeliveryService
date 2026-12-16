@@ -8,8 +8,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-webhooks}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-webhooks}
     ports:
-      # 5434 on your machine: the local postgresql-x64-18 service uses 5432
-      # and the Shiftr_Dev_DB container uses 5433
+
       - "${POSTGRES_PORT:-5434}:5432"
     volumes:
       - pgdata:/var/lib/postgresql
@@ -26,7 +25,6 @@ services:
       dockerfile: src/Webhooks.Api/Dockerfile
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      # Inside the Compose network the database is "db" on its internal port 5432
       ConnectionStrings__Webhooks: "Host=db;Port=5432;Database=${POSTGRES_DB:-webhooks};Username=${POSTGRES_USER:-webhooks};Password=${POSTGRES_PASSWORD:-webhooks}"
     ports:
       - "${API_PORT:-8080}:8080"

@@ -1,0 +1,59 @@
+name: webhooks
+
+services:
+  db:
+    image: postgres:18
+    command: postgres -c shared_buffers=32MB -c max_connections=20 -c work_mem=2MB
+    environment:
+      POSTGRES_DB: webhooks
+      POSTGRES_USER: webhooks
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 256m
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/douty/webhooks-api:latest
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Webhooks: "Host=db;Port=5432;Database=webhooks;Username=webhooks;Password=${POSTGRES_PASSWORD}"
+      DOTNET_gcServer: "0"
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 300m
+    restart: unless-stopped
+
+  web:
+    image: ghcr.io/douty/webhooks-web:latest
+    depends_on:
+      - api
+    mem_limit: 64m
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    mem_limit: 128m
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

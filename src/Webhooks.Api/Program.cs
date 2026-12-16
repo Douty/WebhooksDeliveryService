@@ -29,6 +29,11 @@ builder.Services.AddSingleton<HookInbox>();
 builder.Services.AddHostedService<DeliveryWorker>();
 var app = builder.Build();
 
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<WebhooksDbContext>();
+    await db.Database.MigrateAsync();
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
