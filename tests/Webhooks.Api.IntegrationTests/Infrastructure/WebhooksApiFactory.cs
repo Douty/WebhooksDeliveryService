@@ -1,3 +1,4 @@
+using DotNet.Testcontainers.Images;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -14,14 +15,23 @@ namespace Webhooks.Api.IntegrationTests.Infrastructure;
 
 public sealed class WebhooksApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18").Build();
+    private static readonly string? ServiceConnectionString =
+        Environment.GetEnvironmentVariable("TEST_DB_CONNECTION_STRING");
+
+    private readonly PostgreSqlContainer? _postgres = ServiceConnectionString is null
+        ? new PostgreSqlBuilder("postgres:18").WithImagePullPolicy(PullPolicy.Missing).Build()
+        : null;
+
     private Respawner _respawner = null!;
+
+    private string ConnectionString => ServiceConnectionString ?? _postgres!.GetConnectionString();
 
     public WebhookReceiver Receiver { get; } = new();
 
     public async ValueTask InitializeAsync()
     {
-        await _postgres.StartAsync();
+        if (_postgres is not null)
+            await _postgres.StartAsync();
 
         await using (var scope = Services.CreateAsyncScope())
         {
@@ -29,7 +39,7 @@ public sealed class WebhooksApiFactory : WebApplicationFactory<Program>, IAsyncL
             await db.Database.MigrateAsync();
         }
 
-        await using var connection = new NpgsqlConnection(_postgres.GetConnectionString());
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
         {
@@ -41,7 +51,7 @@ public sealed class WebhooksApiFactory : WebApplicationFactory<Program>, IAsyncL
 
     public async Task ResetDatabaseAsync()
     {
-        await using var connection = new NpgsqlConnection(_postgres.GetConnectionString());
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await _respawner.ResetAsync(connection);
         Receiver.Reset();
@@ -50,7 +60,7 @@ public sealed class WebhooksApiFactory : WebApplicationFactory<Program>, IAsyncL
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.UseSetting("ConnectionStrings:Webhooks", _postgres.GetConnectionString());
+        builder.UseSetting("ConnectionStrings:Webhooks", ConnectionString);
 
         builder.ConfigureTestServices(services =>
         {
@@ -67,6 +77,7 @@ public sealed class WebhooksApiFactory : WebApplicationFactory<Program>, IAsyncL
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        await _postgres.DisposeAsync();
+        if (_postgres is not null)
+            await _postgres.DisposeAsync();
     }
 }

@@ -73,8 +73,22 @@ jobs:
     needs: unit-tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_DB: webhooks
+          POSTGRES_USER: webhooks
+          POSTGRES_PASSWORD: webhooks
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U webhooks -d webhooks"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     env:
-      TESTCONTAINERS_RYUK_DISABLED: true
+      TEST_DB_CONNECTION_STRING: Host=localhost;Port=5432;Database=webhooks;Username=webhooks;Password=webhooks
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,15 +106,6 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'global.json') }}
           restore-keys: nuget-${{ runner.os }}-
-
-      - name: Pull Postgres image
-        run: |
-          for attempt in 1 2 3; do
-            docker pull mirror.gcr.io/library/postgres:18 && break
-            [ "$attempt" = 3 ] && exit 1
-            sleep 10
-          done
-          docker tag mirror.gcr.io/library/postgres:18 postgres:18
 
       - name: Restore
         run: dotnet restore tests/Webhooks.Api.IntegrationTests
