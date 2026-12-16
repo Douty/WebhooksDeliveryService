@@ -1,6 +1,10 @@
 @use 'styles/frutiger-aero-button';
 @use 'styles/glass-input';
 
+html {
+  background-color: #000;
+}
+
 body {
   margin: 0;
 }
