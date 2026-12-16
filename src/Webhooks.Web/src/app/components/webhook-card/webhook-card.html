@@ -1,0 +1,119 @@
+@let name = webhook().name;
+
+<div class="webhook-header">
+  <span class="webhook-name">{{ name }}</span>
+  <button
+    type="button"
+    class="remove"
+    [attr.aria-label]="'Delete ' + name"
+    [disabled]="busy()"
+    (click)="remove()"
+  >
+    ×
+  </button>
+</div>
+
+<ul class="chips" aria-label="Events">
+  @for (type of webhook().eventTypes; track type) {
+    <li class="chip">{{ eventLabels.get(type) ?? type }}</li>
+  }
+</ul>
+
+<div class="value-row">
+  <code class="url">{{ webhook().url }}</code>
+  <button
+    type="button"
+    class="pill copy-url"
+    [attr.aria-label]="'Copy URL for ' + name"
+    (click)="copy(webhook().url, 'url')"
+  >
+    {{ copiedKey() === 'url' ? 'Copied' : 'Copy' }}
+  </button>
+</div>
+
+@if (shownSecret(); as secret) {
+  <div class="secret" role="group" [attr.aria-label]="'Signing secret for ' + name">
+    <p class="secret-title">Signing secret</p>
+    <p class="secret-hint">Copy it now, it won't be shown again.</p>
+    <div class="value-row">
+      <code class="secret-value">{{ secret }}</code>
+      <button
+        type="button"
+        class="pill copy-secret"
+        [attr.aria-label]="'Copy signing secret for ' + name"
+        (click)="copy(secret, 'secret')"
+      >
+        {{ copiedKey() === 'secret' ? 'Copied' : 'Copy' }}
+      </button>
+    </div>
+    <button type="button" class="pill dismiss" (click)="shownSecret.set(null)">
+      I've saved it
+    </button>
+  </div>
+}
+
+<div class="receiver">
+  <p class="receiver-title">Receiver secret</p>
+  @if (showSecretForm()) {
+    @if (webhook().receiverSecret === 'outdated') {
+      <p class="receiver-warning">
+        The secret was rotated. Paste the new one here or deliveries will be rejected.
+      </p>
+    } @else {
+      <p class="receiver-hint">
+        Paste the signing secret so this URL can check that each delivery came from this service.
+      </p>
+    }
+    <form class="secret-form" (submit)="saveSecret($event)">
+      <input
+        #secretInput
+        class="glass-input secret-input"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Paste signing secret"
+        [attr.aria-label]="'Signing secret for the ' + name + ' receiver'"
+        [value]="secretDraft()"
+        (input)="secretDraft.set(secretInput.value)"
+      />
+      <button type="submit" class="pill save-secret" [disabled]="busy() || !secretDraft().trim()">
+        {{ action() === 'saving' ? 'Saving…' : 'Save' }}
+      </button>
+      @if (editingSecret()) {
+        <button type="button" class="pill cancel-secret" (click)="cancelSecretEdit()">
+          Cancel
+        </button>
+      }
+    </form>
+  } @else {
+    <div class="receiver-status">
+      <span class="checking">✓ Checking signatures</span>
+      <button type="button" class="pill change-secret" (click)="editingSecret.set(true)">
+        Change
+      </button>
+    </div>
+  }
+</div>
+
+<div class="actions">
+  @if (confirmingRotate()) {
+    <span class="confirm-text">Replace the secret? The current one stops working.</span>
+    <button type="button" class="pill danger confirm-rotate" (click)="rotate()">Rotate</button>
+    <button type="button" class="pill cancel-rotate" (click)="confirmingRotate.set(false)">
+      Cancel
+    </button>
+  } @else {
+    <button
+      type="button"
+      class="pill rotate"
+      [disabled]="busy()"
+      (click)="confirmingRotate.set(true)"
+    >
+      {{ action() === 'rotating' ? 'Rotating…' : 'Rotate secret' }}
+    </button>
+  }
+</div>
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}

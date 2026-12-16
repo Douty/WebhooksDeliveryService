@@ -6,5 +6,10 @@
     "pathRewrite": {
       "^/api": ""
     }
+  },
+  "/hooks": {
+    "target": "http://localhost:5067",
+    "secure": false,
+    "changeOrigin": true
   }
 }

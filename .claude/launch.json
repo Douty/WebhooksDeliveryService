@@ -4,8 +4,24 @@
     {
       "name": "webhooks-web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["start", "--prefix", "src/Webhooks.Web"],
+      "runtimeArgs": [
+        "start",
+        "--prefix",
+        "src/Webhooks.Web"
+      ],
       "port": 4200
+    },
+    {
+      "name": "webhooks-api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "src/Webhooks.Api",
+        "--launch-profile",
+        "http"
+      ],
+      "port": 5067
     }
   ]
 }

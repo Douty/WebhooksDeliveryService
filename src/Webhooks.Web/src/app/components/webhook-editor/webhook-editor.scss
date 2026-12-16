@@ -25,6 +25,127 @@
   font-size: 0.95rem;
 }
 
+.label {
+  color: rgb(255 255 255 / 0.7);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.create-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.name-input {
+  width: 100%;
+  padding-inline: 0.75em;
+  font-weight: 500;
+  text-align: left;
+
+  &::placeholder {
+    color: rgb(255 255 255 / 0.35);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: oklch(70% 0.14 25);
+  }
+}
+
+.events {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  border: none;
+
+  legend {
+    margin-bottom: 0.4rem;
+    padding: 0;
+  }
+}
+
+.event-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.65rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.04);
+  cursor: pointer;
+  transition:
+    background 200ms ease,
+    border-color 200ms ease;
+
+  &:hover {
+    background: rgb(255 255 255 / 0.08);
+  }
+
+  &:has(input:checked) {
+    border-color: oklch(80% 0.12 196 / 0.6);
+    background: oklch(70% 0.12 196 / 0.15);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid oklch(80% 0.12 196);
+    outline-offset: 2px;
+  }
+
+  input {
+    grid-row: span 2;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0;
+    accent-color: oklch(75% 0.12 196);
+  }
+}
+
+.event-name {
+  font-weight: 600;
+}
+
+.event-type {
+  color: rgb(255 255 255 / 0.5);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.78rem;
+}
+
+.error {
+  margin: -0.25rem 0 0;
+  color: oklch(78% 0.14 25);
+  font-size: 0.85rem;
+}
+
+.create {
+  justify-self: stretch;
+  margin-top: 0.5rem;
+}
+
+.list-title {
+  margin: 2rem 0 0.75rem;
+  font-size: 1rem;
+}
+
+.webhook-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.create:disabled {
+  cursor: progress;
+}
+
 .empty {
   margin: 0;
   padding: 2rem 1rem;

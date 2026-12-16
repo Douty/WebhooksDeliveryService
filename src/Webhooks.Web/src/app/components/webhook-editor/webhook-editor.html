@@ -2,9 +2,80 @@
   <section aria-labelledby="webhook-editor-title">
     <header class="editor-header">
       <h2 id="webhook-editor-title">Webhooks</h2>
-      <p class="subtitle">Choose where order events are delivered.</p>
+      <p class="subtitle">Pick the events to listen for and get a URL that receives them.</p>
     </header>
 
-    <p class="empty">No webhooks yet.</p>
+    <form class="create-form" novalidate (submit)="create($event)">
+      <label class="field">
+        <span class="label">Name</span>
+        <input
+          #nameInput
+          class="glass-input name-input"
+          type="text"
+          autocomplete="off"
+          placeholder="e.g. Order alerts"
+          [maxLength]="maxNameLength"
+          [value]="name()"
+          [attr.aria-invalid]="showErrors() && !!nameError()"
+          [attr.aria-describedby]="showErrors() && nameError() ? 'webhook-name-error' : null"
+          (input)="name.set(nameInput.value)"
+        />
+      </label>
+      @if (showErrors() && nameError(); as error) {
+        <p id="webhook-name-error" class="error">{{ error }}</p>
+      }
+
+      <fieldset
+        class="events"
+        [attr.aria-describedby]="showErrors() && eventsError() ? 'webhook-events-error' : null"
+      >
+        <legend class="label">Events</legend>
+        @for (option of eventOptions; track option.type) {
+          <label class="event-option">
+            <input
+              #eventCheckbox
+              type="checkbox"
+              [checked]="selectedEvents().has(option.type)"
+              (change)="toggleEvent(option.type, eventCheckbox.checked)"
+            />
+            <span class="event-name">{{ option.label }}</span>
+            <code class="event-type">{{ option.type }}</code>
+          </label>
+        }
+      </fieldset>
+      @if (showErrors() && eventsError(); as error) {
+        <p id="webhook-events-error" class="error">{{ error }}</p>
+      }
+
+      @if (createError(); as error) {
+        <p class="error" role="alert">{{ error }}</p>
+      }
+
+      <button
+        type="submit"
+        class="frutiger-aero-button medium create"
+        appCursorShine
+        [disabled]="creating()"
+      >
+        {{ creating() ? 'Creating…' : 'Create webhook' }}
+      </button>
+    </form>
+
+    <h3 class="list-title">Your webhooks</h3>
+    @if (webhooks.items().length) {
+      @let revealed = revealedSecret();
+      <ul class="webhook-list">
+        @for (webhook of webhooks.items(); track webhook.id) {
+          <li>
+            <app-webhook-card
+              [webhook]="webhook"
+              [newSecret]="revealed?.webhookId === webhook.id ? revealed.value : null"
+            />
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty">No webhooks yet.</p>
+    }
   </section>
 </app-glass-container>

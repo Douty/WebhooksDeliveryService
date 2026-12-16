@@ -24,6 +24,8 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<WebhooksDbContext>();
 
 builder.Services.AddScoped<DeliverySender>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<HookInbox>();
 builder.Services.AddHostedService<DeliveryWorker>();
 var app = builder.Build();
 
