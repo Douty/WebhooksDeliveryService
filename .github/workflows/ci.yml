@@ -55,7 +55,7 @@ jobs:
           --coverage --coverage-output-format cobertura
 
       - name: Add test report to job summary
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && hashFiles('TestResults/unit/**/*.md') != '' }}
         run: find TestResults/unit -name '*.md' -exec cat {} + >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test results
@@ -73,6 +73,8 @@ jobs:
     needs: unit-tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      TESTCONTAINERS_RYUK_DISABLED: true
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,7 +94,13 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
 
       - name: Pull Postgres image
-        run: docker pull postgres:18
+        run: |
+          for attempt in 1 2 3; do
+            docker pull mirror.gcr.io/library/postgres:18 && break
+            [ "$attempt" = 3 ] && exit 1
+            sleep 10
+          done
+          docker tag mirror.gcr.io/library/postgres:18 postgres:18
 
       - name: Restore
         run: dotnet restore tests/Webhooks.Api.IntegrationTests
@@ -108,7 +116,7 @@ jobs:
           --report-xunit-trx --report-xunit-markdown
 
       - name: Add test report to job summary
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && hashFiles('TestResults/integration/**/*.md') != '' }}
         run: find TestResults/integration -name '*.md' -exec cat {} + >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test results
