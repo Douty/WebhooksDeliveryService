@@ -48,8 +48,109 @@
   color: rgb(255 255 255 / 0.7);
 }
 
-.glass-input {
-  width: 4.5em;
+$select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+$select-gloss: linear-gradient(
+  to bottom,
+  rgb(255 255 255 / 0.28),
+  rgb(255 255 255 / 0.06) 50%,
+  rgb(0 0 0 / 0.12) 51%,
+  rgb(0 0 0 / 0.04)
+);
+$select-shadow:
+  inset 0 1px 0 rgb(255 255 255 / 0.4),
+  0 2px 6px rgb(0 0 0 / 0.35);
+
+.count-select {
+  min-width: 5.5em;
+  padding: 0.4em 2.1em 0.4em 1em;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 9999px;
+  background:
+    $select-chevron right 0.8em center / 0.7em no-repeat,
+    $select-gloss,
+    oklch(50% 0.09 196 / 0.55);
+  box-shadow: $select-shadow;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+  appearance: none;
+  cursor: pointer;
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+
+  &:hover:not(:disabled) {
+    border-color: oklch(88% 0.1 196 / 0.75);
+    box-shadow:
+      $select-shadow,
+      0 0 12px oklch(82% 0.14 196 / 0.5);
+  }
+
+  &:focus-visible {
+    outline: 2px solid oklch(80% 0.12 196);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  option {
+    background: oklch(28% 0.05 220);
+    color: white;
+  }
+}
+
+@supports (appearance: base-select) {
+  .count-select {
+    appearance: base-select;
+
+    &::picker-icon {
+      display: none;
+    }
+
+    &::picker(select) {
+      appearance: base-select;
+      margin-block: 0.4rem;
+      padding: 0.3rem;
+      border: 1px solid rgb(255 255 255 / 0.25);
+      border-radius: 16px;
+      background: rgb(10 14 24 / 0.65);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      backdrop-filter: blur(18px) saturate(180%);
+      box-shadow:
+        inset 0 1px 1px rgb(255 255 255 / 0.2),
+        0 14px 32px -8px rgb(0 0 0 / 0.7);
+    }
+
+    option {
+      padding: 0.4em 1em;
+      border-radius: 10px;
+      background: transparent;
+      font-weight: 600;
+      text-shadow: none;
+      cursor: pointer;
+
+      &::checkmark {
+        display: none;
+      }
+
+      &:hover,
+      &:focus-visible {
+        outline: none;
+        background: oklch(70% 0.12 196 / 0.3);
+      }
+
+      &:checked {
+        background: $select-gloss, oklch(72% 0.13 196 / 0.85);
+        color: oklch(18% 0.05 220);
+        font-weight: 700;
+      }
+    }
+  }
 }
 
 input[type='range'] {

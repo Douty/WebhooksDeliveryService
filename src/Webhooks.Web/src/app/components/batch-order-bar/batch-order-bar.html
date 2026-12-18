@@ -6,17 +6,16 @@
 
     <label class="field">
       <span class="label">Orders</span>
-      <input
-        #countInput
-        class="glass-input"
-        type="number"
-        inputmode="numeric"
-        min="1"
-        [max]="maxBatchSize"
-        [value]="count()"
+      <select
+        #countSelect
+        class="count-select"
         [disabled]="sending()"
-        (change)="setCount(countInput)"
-      />
+        (change)="setCount(countSelect)"
+      >
+        @for (option of countOptions; track option) {
+          <option [value]="option" [selected]="option === count()">{{ option }}</option>
+        }
+      </select>
     </label>
 
     <span class="divider" aria-hidden="true"></span>

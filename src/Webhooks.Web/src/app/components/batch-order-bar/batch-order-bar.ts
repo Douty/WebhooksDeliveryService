@@ -1,11 +1,6 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { CursorShine } from '../../directives/cursor-shine';
-import {
-  BatchOrderSender,
-  MAX_BATCH_SIZE,
-  MAX_ORDERS_PER_SECOND,
-} from '../../services/batch-order-sender';
-import { clampWholeNumber } from '../../utils/clamp-whole-number';
+import { BatchOrderSender, MAX_ORDERS_PER_SECOND } from '../../services/batch-order-sender';
 import { GlassContainer } from '../glass-container/glass-container';
 
 @Component({
@@ -16,7 +11,7 @@ import { GlassContainer } from '../glass-container/glass-container';
 })
 export class BatchOrderBar {
   protected readonly sender = inject(BatchOrderSender);
-  protected readonly maxBatchSize = MAX_BATCH_SIZE;
+  protected readonly countOptions = [5, 25, 100, 1000];
   protected readonly maxRate = MAX_ORDERS_PER_SECOND;
   protected readonly count = signal(25);
   protected readonly rate = signal(5);
@@ -42,10 +37,8 @@ export class BatchOrderBar {
     inject(DestroyRef).onDestroy(() => this.sender.stop());
   }
 
-  protected setCount(input: HTMLInputElement): void {
-    const count = clampWholeNumber(input.valueAsNumber, 1, this.maxBatchSize);
-    this.count.set(count);
-    input.value = String(count);
+  protected setCount(select: HTMLSelectElement): void {
+    this.count.set(Number(select.value));
   }
 
   protected setRate(input: HTMLInputElement): void {
