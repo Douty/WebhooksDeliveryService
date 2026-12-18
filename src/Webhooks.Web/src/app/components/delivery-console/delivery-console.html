@@ -1,0 +1,36 @@
+<app-glass-container class="console">
+  <section aria-labelledby="delivery-console-title">
+    <header class="console-header">
+      <h2 id="delivery-console-title">Delivery console</h2>
+      <span class="connection" [class]="feed.connection()">{{ connectionLabel() }}</span>
+      <dl class="counts">
+        <div class="count pending">
+          <dt>Pending</dt>
+          <dd>{{ feed.counts().pending }}</dd>
+        </div>
+        <div class="count delivered">
+          <dt>Delivered</dt>
+          <dd>{{ feed.counts().delivered }}</dd>
+        </div>
+        <div class="count failed">
+          <dt>Failed</dt>
+          <dd>{{ feed.counts().failed }}</dd>
+        </div>
+      </dl>
+    </header>
+
+    <div class="log" role="log" aria-live="off" aria-label="Delivery log" tabindex="0">
+      @for (entry of lines(); track entry.sequence) {
+        <p class="line" [class]="entry.kind">
+          <time [attr.datetime]="entry.at.toISOString()">{{ entry.at | date: 'HH:mm:ss' }}</time>
+          <span class="tag">{{ tags[entry.kind] }}</span>
+          <span class="event">{{ entry.eventType }}</span>
+          <span class="target">→ {{ entry.webhookName }}</span>
+          <span class="detail">{{ describe(entry) }}</span>
+        </p>
+      } @empty {
+        <p class="hint">{{ hint() }}</p>
+      }
+    </div>
+  </section>
+</app-glass-container>

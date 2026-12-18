@@ -6,11 +6,20 @@ import { Product } from '../../models/product';
 import { CartStore, clampQuantity, MAX_QUANTITY } from '../../services/cart-store';
 import { BatchOrderBar } from '../batch-order-bar/batch-order-bar';
 import { Cart } from '../cart/cart';
+import { DeliveryConsole } from '../delivery-console/delivery-console';
 import { GlassContainer } from '../glass-container/glass-container';
 import { WebhookEditor } from '../webhook-editor/webhook-editor';
 
 @Component({
-  imports: [BatchOrderBar, Cart, CurrencyPipe, CursorShine, GlassContainer, WebhookEditor],
+  imports: [
+    BatchOrderBar,
+    Cart,
+    CurrencyPipe,
+    CursorShine,
+    DeliveryConsole,
+    GlassContainer,
+    WebhookEditor,
+  ],
   selector: 'app-store-front',
   styleUrl: './store-front.scss',
   templateUrl: './store-front.html',

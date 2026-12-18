@@ -1,7 +1,12 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Webhook.Api.DTOs;
+using Webhook.Api.Infrastructure;
 using Webhooks.Api.IntegrationTests.Infrastructure;
 
 namespace Webhooks.Api.IntegrationTests.Endpoints;
@@ -46,6 +51,41 @@ public class SubscriptionEndpointsTests(WebhooksApiFactory factory) : Integratio
         await response.AssertValidationProblemAsync("Url");
         Assert.Equal(0, await WithDbAsync(db => db.Subscriptions.CountAsync(Ct)));
     }
+
+    [Theory]
+    [InlineData("http://localhost:4200/hooks/abc")]
+    [InlineData("http://127.0.0.1:5067/hooks/abc")]
+    [InlineData("https://[::1]/hooks")]
+    public async Task Create_Returns201_ForLoopbackUrl_WhenLoopbackIsAllowed(string url)
+    {
+        await using var app = WithLoopbackAllowed();
+        using var client = app.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/subscriptions",
+            new { url, eventTypes = new[] { "order.created" } }, TestJson.Options, Ct);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(url, (await response.ReadAsAsync<CreateSubscriptionResponse>()).Subscription.Url);
+    }
+
+    [Theory]
+    [InlineData("http://example.com/hooks")]
+    [InlineData("http://10.0.0.5/hooks")]
+    [InlineData("https://169.254.169.254/latest/meta-data")]
+    public async Task Create_Returns400_ForNonLoopbackUrl_WhenLoopbackIsAllowed(string url)
+    {
+        await using var app = WithLoopbackAllowed();
+        using var client = app.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/subscriptions",
+            new { url, eventTypes = new[] { "order.created" } }, TestJson.Options, Ct);
+
+        await response.AssertValidationProblemAsync("Url");
+    }
+
+    private WebApplicationFactory<Program> WithLoopbackAllowed() =>
+        Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddSingleton(new WebhookNetworkPolicy(AllowLoopback: true))));
 
     [Fact]
     public async Task Create_Returns400_WhenUrlMissing()

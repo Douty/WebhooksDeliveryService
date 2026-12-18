@@ -49,15 +49,6 @@ public static class IPCheck
                 return false;
         }
     }
-    public static async Task<IPAddress[]?> ResolvePublicIPAsync(string host, CancellationToken ct = default)
-    {
-        try
-        {
-            var addresses = await Dns.GetHostAddressesAsync(host,ct);
-            return addresses.Length > 0 && addresses.All(IsPublic) ? addresses : null;
-        } catch (SocketException)
-        {
-            return null;
-        }
-    }
+    public static Task<IPAddress[]?> ResolvePublicIPAsync(string host, CancellationToken ct = default) =>
+        WebhookNetworkPolicy.Strict.ResolveAsync(host, ct);
 }

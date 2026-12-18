@@ -16,8 +16,11 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 builder.Services.AddDbContext<WebhooksDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Webhooks")));
 
+builder.Services.AddSingleton(new WebhookNetworkPolicy(AllowLoopback: builder.Environment.IsDevelopment()));
+
 builder.Services.AddHttpClient("webhooks", client => client.Timeout = TimeSpan.FromSeconds(10))
-    .ConfigurePrimaryHttpMessageHandler(WebhookHttpHandler.Create);
+    .ConfigurePrimaryHttpMessageHandler(services =>
+        WebhookHttpHandler.Create(services.GetRequiredService<WebhookNetworkPolicy>()));
 
 
 builder.Services.AddHealthChecks()

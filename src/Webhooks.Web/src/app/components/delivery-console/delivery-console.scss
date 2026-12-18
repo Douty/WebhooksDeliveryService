@@ -1,0 +1,162 @@
+$accent: oklch(80% 0.12 196);
+$success: oklch(82% 0.15 150);
+$warning: oklch(85% 0.13 85);
+$danger: oklch(78% 0.14 25);
+
+:host {
+  display: block;
+}
+
+.console {
+  --glass-radius: 28px;
+  --glass-padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.console-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 0.75rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+}
+
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  color: rgb(255 255 255 / 0.65);
+  font-size: 0.8rem;
+
+  &::before {
+    content: '';
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.35);
+  }
+
+  &.connecting::before {
+    background: $warning;
+  }
+
+  &.live::before {
+    background: $success;
+    box-shadow: 0 0 6px $success;
+  }
+
+  &.offline::before {
+    background: $danger;
+  }
+}
+
+.counts {
+  display: flex;
+  gap: 1rem;
+  margin: 0 0 0 auto;
+  font-size: 0.85rem;
+
+  .count {
+    display: flex;
+    gap: 0.35em;
+  }
+
+  dt {
+    color: rgb(255 255 255 / 0.6);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pending dd {
+    color: $warning;
+  }
+
+  .delivered dd {
+    color: $success;
+  }
+
+  .failed dd {
+    color: $danger;
+  }
+}
+
+.log {
+  --console-height: 20vh;
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column-reverse;
+  height: var(--console-height);
+  min-height: 6rem;
+  overflow-y: auto;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.35);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.6;
+
+  &:focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: 2px;
+  }
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1ch;
+  margin: 0;
+  color: rgb(255 255 255 / 0.85);
+
+  time {
+    color: rgb(255 255 255 / 0.45);
+  }
+
+  .tag {
+    min-width: 6ch;
+    font-weight: 700;
+  }
+
+  .event {
+    color: $accent;
+  }
+
+  .target {
+    color: rgb(255 255 255 / 0.7);
+  }
+
+  .detail {
+    color: rgb(255 255 255 / 0.55);
+  }
+
+  &.queued .tag {
+    color: $warning;
+  }
+
+  &.delivered .tag {
+    color: $success;
+  }
+
+  &.failed {
+    .tag,
+    .detail {
+      color: $danger;
+    }
+  }
+}
+
+.hint {
+  margin: auto;
+  color: rgb(255 255 255 / 0.5);
+  text-align: center;
+}

@@ -3,13 +3,14 @@ import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { catchError, defer, map, Observable, of, tap, throwError } from 'rxjs';
 import { Webhook } from '../models/webhook';
 import { HookReceiverApi } from './hook-receiver-api';
+import { HookSettings } from './hook-settings';
 import { SubscriptionApi, SubscriptionResponse } from './subscription-api';
 
 export const WEBHOOK_PATH = '/hooks';
 export const MAX_WEBHOOK_NAME_LENGTH = 40;
 
 export const WEBHOOK_BASE_URL = new InjectionToken<string>('WEBHOOK_BASE_URL', {
-  factory: () => location.origin,
+  factory: () => inject(HookSettings).baseUrl() ?? location.origin,
 });
 
 export interface CreatedWebhook {

@@ -1,8 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
+import { DeliveryPage } from '../models/delivery';
 
 export const SUBSCRIPTIONS_URL = '/api/subscriptions';
+export const DELIVERY_PAGE_SIZE = 100;
 
 export interface SubscriptionResponse {
   id: string;
@@ -33,5 +35,13 @@ export class SubscriptionApi {
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${SUBSCRIPTIONS_URL}/${id}`);
+  }
+
+  listDeliveries(id: string, cursor?: string): Observable<DeliveryPage> {
+    let params = new HttpParams().set('limit', DELIVERY_PAGE_SIZE);
+    if (cursor) {
+      params = params.set('cursor', cursor);
+    }
+    return this.http.get<DeliveryPage>(`${SUBSCRIPTIONS_URL}/${id}/deliveries`, { params });
   }
 }

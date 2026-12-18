@@ -26,6 +26,11 @@
   min-width: 0;
 }
 
+.side {
+  align-self: stretch;
+  min-width: 0;
+}
+
 .webhooks {
   position: sticky;
   top: var(--page-padding);
@@ -33,6 +38,10 @@
   @media (max-width: 1199px) {
     position: static;
   }
+}
+
+.delivery-console {
+  grid-column: 1 / -1;
 }
 
 .sheet {

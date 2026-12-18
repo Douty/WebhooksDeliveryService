@@ -37,7 +37,10 @@ public class HookEndpoints : IEndpoints
             return Results.NoContent();
         });
 
-        app.MapGet("/hooks/{token:guid}/requests", (Guid token, HookInbox inbox) =>
+        app.MapGet("/hooks/settings", (IConfiguration config) =>
+            Results.Ok(new HookSettingsResponse(config["Hooks:BaseUrl"])));
+
+        app.MapGet("/hooks/{token:guid}/requests",(Guid token, HookInbox inbox) =>
             Results.Ok(inbox.List(token)));
     }
 

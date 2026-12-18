@@ -25,6 +25,7 @@ services:
       dockerfile: src/Webhooks.Api/Dockerfile
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      Hooks__BaseUrl: http://localhost:8080
       ConnectionStrings__Webhooks: "Host=db;Port=5432;Database=${POSTGRES_DB:-webhooks};Username=${POSTGRES_USER:-webhooks};Password=${POSTGRES_PASSWORD:-webhooks}"
     ports:
       - "${API_PORT:-8080}:8080"

@@ -4,13 +4,17 @@ using Webhook.Api.DTOs;
 using Webhook.Api.Infrastructure;
 public class SubscriptionEndpoints: IEndpoints
 {
-    private static async Task<string?> ValidateUrlAsync(string url, CancellationToken ct)
+    private static async Task<string?> ValidateUrlAsync(string url, WebhookNetworkPolicy network, CancellationToken ct)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return "Url must be an absolute https URL.";
+        if (network.AllowsLoopbackUrl(uri))
+            return null;
+        if (uri.Scheme != Uri.UriSchemeHttps)
             return "Url must be an absolute https URL.";
         if (uri.Port != 443)
             return "Url must use the default https port (443).";
-        if (await IPCheck.ResolvePublicIPAsync(uri.Host, ct) is null)
+        if (await network.ResolveAsync(uri.Host, ct) is null)
             return "Url must resolve to a public address.";
         return null;
     }
@@ -25,9 +29,10 @@ public class SubscriptionEndpoints: IEndpoints
 
     public void RegisterEndpoints(IEndpointRouteBuilder app)
     {
-        app.MapPost("/subscriptions", async (CreateSubscriptionRequest request, WebhooksDbContext db, CancellationToken ct) =>
+        app.MapPost("/subscriptions", async (CreateSubscriptionRequest request, WebhooksDbContext db,
+            WebhookNetworkPolicy network, CancellationToken ct) =>
         {
-            if (await ValidateUrlAsync(request.Url, ct) is { } error)
+            if (await ValidateUrlAsync(request.Url, network, ct) is { } error)
             {
                 return UrlProblem(error);
             }
@@ -76,7 +81,8 @@ public class SubscriptionEndpoints: IEndpoints
                 subscription.EventTypes, subscription.CreatedAt, subscription.IsActive));
         });
 
-        app.MapPatch("/subscriptions/{id:guid}", async (Guid id, PatchSubscriptionRequest request, WebhooksDbContext db, CancellationToken ct) =>
+        app.MapPatch("/subscriptions/{id:guid}", async (Guid id, PatchSubscriptionRequest request, WebhooksDbContext db,
+            WebhookNetworkPolicy network, CancellationToken ct) =>
         {
             var subscription = await db.Subscriptions.FindAsync([id], ct);
             if (subscription is null)
@@ -87,7 +93,7 @@ public class SubscriptionEndpoints: IEndpoints
             if (request.Url is not null)
             {
                
-                if (await ValidateUrlAsync(request.Url, ct) is { } error)
+                if (await ValidateUrlAsync(request.Url, network, ct) is { } error)
                 {
                     return UrlProblem(error);
                 }
