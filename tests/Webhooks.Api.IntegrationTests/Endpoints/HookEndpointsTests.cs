@@ -116,4 +116,17 @@ public class HookEndpointsTests(WebhooksApiFactory factory) : IntegrationTestBas
 
         Assert.Equal("http://localhost:8080", (await response.ReadAsAsync<HookSettingsResponse>()).BaseUrl);
     }
+
+    [Fact]
+    public async Task Receive_RespondsWithAReceipt_ForAcceptedAndRejectedHooks()
+    {
+        var token = Guid.NewGuid();
+        await Client.PutAsJsonAsync($"/hooks/{token}/secret", new { secret = Secret }, Ct);
+
+        var accepted = await DeliverAsync(token);
+        var rejected = await DeliverAsync(token, secret: new string('A', 64));
+
+        Assert.Equal(new HookReceipt(true, SignatureCheck.Verified), await accepted.ReadAsAsync<HookReceipt>());
+        Assert.Equal(new HookReceipt(false, SignatureCheck.InvalidSignature), await rejected.ReadAsAsync<HookReceipt>());
+    }
 }

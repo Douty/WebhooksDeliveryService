@@ -2,12 +2,19 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Delivery } from '../../models/delivery';
+import { Delivery, DeliveryPayload } from '../../models/delivery';
 import { Webhook } from '../../models/webhook';
+import { DELIVERIES_URL } from '../../services/delivery-api';
 import { DeliveryLogEntry } from '../../services/delivery-feed';
 import { SUBSCRIPTIONS_URL } from '../../services/subscription-api';
 import { WebhookStore } from '../../services/webhook-store';
-import { DeliveryConsole, describeEntry } from './delivery-console';
+import {
+  DeliveryConsole,
+  describeEntry,
+  formatBody,
+  toFields,
+  toOrderSummary,
+} from './delivery-console';
 
 function entry(overrides: Partial<DeliveryLogEntry>): DeliveryLogEntry {
   return {
@@ -38,6 +45,51 @@ describe('describeEntry', () => {
 
   it('mentions the attempt after the first', () => {
     expect(describeEntry(entry({ kind: 'delivered', attempt: 3 }))).toBe('HTTP 200 · attempt 3');
+  });
+});
+
+describe('formatBody', () => {
+  it('pretty-prints JSON and leaves anything else as it is', () => {
+    expect(formatBody('{"ok":true,"items":[1]}')).toBe('{\n  "ok": true,\n  "items": [\n    1\n  ]\n}');
+    expect(formatBody('<h1>Bad Gateway</h1>')).toBe('<h1>Bad Gateway</h1>');
+    expect(formatBody('')).toBe('');
+  });
+});
+
+describe('toFields', () => {
+  it('lists every value with a readable path', () => {
+    expect(
+      toFields('{"type":"order.created","data":{"items":[{"name":"Keyboard"}],"tags":[],"note":null}}'),
+    ).toEqual([
+      { label: 'type', value: 'order.created' },
+      { label: 'data › items › #1 › name', value: 'Keyboard' },
+      { label: 'data › tags', value: '(empty)' },
+      { label: 'data › note', value: '—' },
+    ]);
+  });
+
+  it('gives up on anything that is not JSON', () => {
+    expect(toFields('<h1>Bad Gateway</h1>')).toBeNull();
+  });
+});
+
+describe('toOrderSummary', () => {
+  it('pulls out the event, time, items, total and order id', () => {
+    const body =
+      '{"type":"order.created","timestamp":"2026-12-18T12:00:00Z","data":{"orderId":"o-1","items":[{"name":"Keyboard","quantity":2,"price":250}],"total":500}}';
+
+    expect(toOrderSummary(body)).toEqual({
+      event: 'order.created',
+      time: '2026-12-18T12:00:00Z',
+      items: [{ name: 'Keyboard', quantity: 2, price: 250 }],
+      total: 500,
+      orderId: 'o-1',
+    });
+  });
+
+  it('gives up on bodies that are not events', () => {
+    expect(toOrderSummary('not json')).toBeNull();
+    expect(toOrderSummary('{"accepted":true}')).toBeNull();
   });
 });
 
@@ -138,5 +190,121 @@ describe('DeliveryConsole', () => {
     expect(text('.count.delivered dd')).toBe('1');
     expect(text('.count.failed dd')).toBe('1');
     expect(text('.count.pending dd')).toBe('0');
+  });
+
+  describe('delivery details', () => {
+    const ordersWebhook: Webhook = {
+      id: 'sub-1',
+      name: 'Orders',
+      url: 'https://shop.example/hooks/t',
+      receiverToken: 't',
+      receiverSecret: 'missing',
+      eventTypes: ['order.created'],
+      createdAt: new Date(),
+    };
+
+    const payload: DeliveryPayload = {
+      requestBody:
+        '{"type":"order.created","timestamp":"2026-12-18T12:00:00Z","data":{"orderId":"o-1","items":[{"name":"Keyboard","quantity":2,"price":250}],"total":500}}',
+      responseBody: '{"accepted":true}',
+    };
+
+    function showDeliveries(items: Delivery[]): void {
+      webhooks.set([ordersWebhook]);
+      fixture.detectChanges();
+      vi.advanceTimersByTime(0);
+      http
+        .expectOne((req) => req.url === `${SUBSCRIPTIONS_URL}/sub-1/deliveries`)
+        .flush({ items, nextCursor: null });
+      fixture.detectChanges();
+    }
+
+    function setOpen(open: boolean): void {
+      const details: HTMLDetailsElement = fixture.nativeElement.querySelector('details.entry');
+      details.open = open;
+      details.dispatchEvent(new Event('toggle'));
+      fixture.detectChanges();
+    }
+
+    function openWith(body: DeliveryPayload): void {
+      setOpen(true);
+      http.expectOne(`${DELIVERIES_URL}/a1/payload`).flush(body);
+      fixture.detectChanges();
+    }
+
+    function detailText(): string {
+      return fixture.nativeElement.querySelector('.attempt').textContent;
+    }
+
+    it('only lets sent deliveries expand', () => {
+      showDeliveries([
+        delivery('a1', {}),
+        delivery('a2', { status: 'Pending', attemptCount: 0, lastAttemptAt: null }),
+      ]);
+
+      expect(fixture.nativeElement.querySelectorAll('details.entry').length).toBe(1);
+      expect(fixture.nativeElement.querySelectorAll('p.line.queued').length).toBe(1);
+    });
+
+    it('loads the payload when opened and shows an order summary', () => {
+      showDeliveries([delivery('a1', {})]);
+
+      setOpen(true);
+      expect(detailText()).toContain('Loading');
+      http.expectOne(`${DELIVERIES_URL}/a1/payload`).flush(payload);
+      fixture.detectChanges();
+
+      const labels = [...fixture.nativeElement.querySelectorAll('.fields dt')].map((dt: Element) =>
+        dt.textContent?.trim(),
+      );
+      expect(labels).toEqual(['Event', 'Time', 'Items', 'Cart total', 'Order ID', 'accepted']);
+      expect(detailText()).toContain('2 × Keyboard');
+      expect(detailText()).toContain('$500.00');
+      expect(detailText()).toContain('o-1');
+      expect(detailText()).toContain('HTTP 200');
+    });
+
+    it('switches to the raw JSON with the toggle', () => {
+      showDeliveries([delivery('a1', {})]);
+      openWith(payload);
+
+      expect(text('.view-toggle')).toBe('Friendly view');
+
+      fixture.nativeElement.querySelector('.view-toggle').click();
+      fixture.detectChanges();
+
+      expect(text('.view-toggle')).toBe('Raw JSON');
+      expect(fixture.nativeElement.querySelector('.fields')).toBeNull();
+      expect(detailText()).toContain('"orderId": "o-1"');
+      expect(detailText()).toContain('"accepted": true');
+    });
+
+    it('does not load again when reopened', () => {
+      showDeliveries([delivery('a1', {})]);
+      openWith(payload);
+
+      setOpen(false);
+      setOpen(true);
+
+      http.expectNone(`${DELIVERIES_URL}/a1/payload`);
+    });
+
+    it('says when nothing came back', () => {
+      showDeliveries([
+        delivery('a1', { status: 'Failed', lastStatusCode: null, lastError: 'Connection failed' }),
+      ]);
+      openWith({ ...payload, responseBody: null });
+
+      expect(detailText()).toContain('Connection failed');
+      expect(detailText()).toContain('No response');
+    });
+
+    it('shows response bodies as text, never as HTML', () => {
+      showDeliveries([delivery('a1', {})]);
+      openWith({ ...payload, responseBody: '<img src="x">' });
+
+      expect(fixture.nativeElement.querySelector('.attempt img')).toBeNull();
+      expect(detailText()).toContain('<img src="x">');
+    });
   });
 });

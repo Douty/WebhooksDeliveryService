@@ -16,6 +16,8 @@ public class Delivery
     public DateTimeOffset? LastAttemptAt {get; set;}
     public int? LastStatusCode {get; set;}
     public string? LastError {get; set;}
+    public string? LastRequestBody {get; set;}
+    public string? LastResponseBody {get; set;}
     public Event Event {get; set;} = null!;
     public Subscription Subscription { get; set; } = null!;
 

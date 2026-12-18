@@ -26,9 +26,9 @@ public class HookEndpoints : IEndpoints
             var check = SignatureVerifier.Verify(inbox.GetSecret(token), messageId, timestamp, signature, body, now);
             inbox.Record(token, new ReceivedHook(Guid.CreateVersion7(), now, messageId, ReadEventType(body), check, body));
 
-            return check is SignatureCheck.Verified or SignatureCheck.NoSecret
-                ? Results.Ok()
-                : Results.Unauthorized();
+            var accepted = check is SignatureCheck.Verified or SignatureCheck.NoSecret;
+            return Results.Json(new HookReceipt(accepted, check),
+                statusCode: accepted ? StatusCodes.Status200OK : StatusCodes.Status401Unauthorized);
         });
 
         app.MapPut("/hooks/{token:guid}/secret", (Guid token, SetHookSecretRequest request, HookInbox inbox) =>

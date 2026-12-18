@@ -17,3 +17,8 @@ export interface DeliveryPage {
   items: Delivery[];
   nextCursor: string | null;
 }
+
+export interface DeliveryPayload {
+  requestBody: string | null;
+  responseBody: string | null;
+}

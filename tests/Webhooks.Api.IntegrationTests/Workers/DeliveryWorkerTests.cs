@@ -129,4 +129,16 @@ public class DeliveryWorkerTests(WebhooksApiFactory factory) : IntegrationTestBa
 
         Assert.Equal(pending.Id.ToString(), Assert.Single(Factory.Receiver.Received).Headers["webhook-id"]);
     }
+
+    [Fact]
+    public async Task DueDelivery_SavesTheRequestAndResponseBodies()
+    {
+        Factory.Receiver.ResponseBody = """{"received":true}""";
+        var seeded = await SeedDeliveryAsync(await SeedEventAsync(), await SeedSubscriptionAsync());
+
+        var delivery = await RunUntilAttemptedAsync(seeded.Id);
+
+        Assert.Equal(Assert.Single(Factory.Receiver.Received).Body, delivery.LastRequestBody);
+        Assert.Equal("""{"received":true}""", delivery.LastResponseBody);
+    }
 }

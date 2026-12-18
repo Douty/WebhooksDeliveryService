@@ -8,7 +8,8 @@ namespace Webhook.Api.Infrastructure;
 
 public class DeliverySender(IHttpClientFactory httpClientFactory)
 {
-   
+    public const int MaxResponseBodyBytes = 4 * 1024;
+
     public async Task SendAsync(Delivery delivery, CancellationToken ct)
     {
         var payload = JsonSerializer.Deserialize<JsonElement>(delivery.Event.Payload);
@@ -19,7 +20,7 @@ public class DeliverySender(IHttpClientFactory httpClientFactory)
             data = payload
         });
         var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        var signature = WebhookSigner.Sign(delivery.Subscription.Secret, 
+        var signature = WebhookSigner.Sign(delivery.Subscription.Secret,
                                         delivery.Id.ToString(), timestamp, body);
 
         var content = new StringContent(body, Encoding.UTF8, "application/json");
@@ -35,12 +36,16 @@ public class DeliverySender(IHttpClientFactory httpClientFactory)
         request.Headers.Add("webhook-timestamp", timestamp.ToString());
         request.Headers.Add("webhook-signature", signature);
 
+        delivery.LastRequestBody = body;
+        delivery.LastResponseBody = null;
+
         try
         {
-            using var response = await client.SendAsync(request, ct);
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
             delivery.LastStatusCode = (int)response.StatusCode;
             delivery.LastError = null;
             delivery.Status = response.IsSuccessStatusCode ? DeliveryStatus.Succeeded : DeliveryStatus.Failed;
+            delivery.LastResponseBody = await ReadResponseBodyAsync(response.Content, ct);
         }
         catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -57,5 +62,22 @@ public class DeliverySender(IHttpClientFactory httpClientFactory)
         delivery.AttemptCount++;
         delivery.LastAttemptAt = DateTimeOffset.UtcNow;
 
+    }
+
+    private static async Task<string?> ReadResponseBodyAsync(HttpContent content, CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        var buffer = new byte[MaxResponseBodyBytes];
+        try
+        {
+            await using var stream = await content.ReadAsStreamAsync(timeout.Token);
+            var length = await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, timeout.Token);
+            return Encoding.UTF8.GetString(buffer, 0, length);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 }

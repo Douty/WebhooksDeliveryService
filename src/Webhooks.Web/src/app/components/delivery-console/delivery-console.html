@@ -17,20 +17,113 @@
           <dd>{{ feed.counts().failed }}</dd>
         </div>
       </dl>
+      <button
+        type="button"
+        class="view-toggle"
+        [class.friendly]="!raw()"
+        (click)="raw.set(!raw())"
+      >
+        {{ raw() ? 'Raw JSON' : 'Friendly view' }}
+      </button>
     </header>
 
     <div class="log" role="log" aria-live="off" aria-label="Delivery log" tabindex="0">
       @for (entry of lines(); track entry.sequence) {
-        <p class="line" [class]="entry.kind">
-          <time [attr.datetime]="entry.at.toISOString()">{{ entry.at | date: 'HH:mm:ss' }}</time>
-          <span class="tag">{{ tags[entry.kind] }}</span>
-          <span class="event">{{ entry.eventType }}</span>
-          <span class="target">→ {{ entry.webhookName }}</span>
-          <span class="detail">{{ describe(entry) }}</span>
-        </p>
+        @if (entry.kind === 'queued') {
+          <p class="line" [class]="entry.kind">
+            <time [attr.datetime]="entry.at.toISOString()">{{ entry.at | date: 'HH:mm:ss' }}</time>
+            <span class="tag">{{ tags[entry.kind] }}</span>
+            <span class="event">{{ entry.eventType }}</span>
+            <span class="target">→ {{ entry.webhookName }}</span>
+            <span class="detail">{{ describe(entry) }}</span>
+          </p>
+        } @else {
+          <details #details class="entry" (toggle)="toggled(entry, details.open)">
+            <summary class="line" [class]="entry.kind">
+              <time [attr.datetime]="entry.at.toISOString()">{{ entry.at | date: 'HH:mm:ss' }}</time>
+              <span class="tag">{{ tags[entry.kind] }}</span>
+              <span class="event">{{ entry.eventType }}</span>
+              <span class="target">→ {{ entry.webhookName }}</span>
+              <span class="detail">{{ describe(entry) }}</span>
+            </summary>
+            @let payload = payloads().get(entry.deliveryId);
+            <div class="attempt">
+              @if (payload === 'error') {
+                <p class="note error">Couldn't load this delivery. Close and reopen to retry.</p>
+              } @else if (payload === undefined || payload === 'loading') {
+                <p class="note">Loading…</p>
+              } @else if (payload.requestBody === null) {
+                <p class="note">Nothing was saved for this delivery.</p>
+              } @else {
+                <section class="panel" aria-label="Request">
+                  <h3>Request</h3>
+                  @let summary = raw() ? null : toOrderSummary(payload.requestBody);
+                  @if (summary) {
+                    <dl class="fields">
+                      <div>
+                        <dt>Event</dt>
+                        <dd>{{ summary.event }}</dd>
+                      </div>
+                      <div>
+                        <dt>Time</dt>
+                        <dd>{{ summary.time | date: 'medium' }}</dd>
+                      </div>
+                      <div>
+                        <dt>Items</dt>
+                        <dd>
+                          <ul class="items">
+                            @for (item of summary.items; track $index) {
+                              <li>
+                                {{ item.quantity }} × {{ item.name }}
+                                <span class="price">{{ item.price * item.quantity | currency }}</span>
+                              </li>
+                            } @empty {
+                              <li>None</li>
+                            }
+                          </ul>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Cart total</dt>
+                        <dd>{{ summary.total | currency }}</dd>
+                      </div>
+                      <div>
+                        <dt>Order ID</dt>
+                        <dd>{{ summary.orderId }}</dd>
+                      </div>
+                    </dl>
+                  } @else {
+                    <pre>{{ formatBody(payload.requestBody) }}</pre>
+                  }
+                </section>
+                <section class="panel" aria-label="Response">
+                  <h3>Response <span class="meta">{{ describe(entry) }}</span></h3>
+                  @if (payload.responseBody) {
+                    @let responseFields = raw() ? null : toFields(payload.responseBody);
+                    @if (responseFields) {
+                      <dl class="fields">
+                        @for (field of responseFields; track $index) {
+                          <div>
+                            <dt>{{ field.label }}</dt>
+                            <dd>{{ field.value }}</dd>
+                          </div>
+                        }
+                      </dl>
+                    } @else {
+                      <pre>{{ formatBody(payload.responseBody) }}</pre>
+                    }
+                  } @else {
+                    <p class="note">{{ entry.statusCode === null ? 'No response' : 'Empty body' }}</p>
+                  }
+                </section>
+              }
+            </div>
+          </details>
+        }
       } @empty {
         <p class="hint">{{ hint() }}</p>
       }
     </div>
   </section>
 </app-glass-container>
+

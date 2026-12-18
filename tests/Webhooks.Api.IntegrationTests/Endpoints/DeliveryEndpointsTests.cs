@@ -54,4 +54,28 @@ public class DeliveryEndpointsTests(WebhooksApiFactory factory) : IntegrationTes
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Payload_ReturnsTheSentAndReceivedBodies()
+    {
+        var delivery = await SeedDeliveryAsync(await SeedEventAsync(), await SeedSubscriptionAsync());
+        await WithDbAsync(db => db.Deliveries.Where(d => d.Id == delivery.Id).ExecuteUpdateAsync(u => u
+            .SetProperty(d => d.LastRequestBody, "{\"type\":\"order.created\"}")
+            .SetProperty(d => d.LastResponseBody, "{\"ok\":true}"), Ct));
+
+        var response = await Client.GetAsync($"/deliveries/{delivery.Id}/payload", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(
+            new DeliveryPayloadResponse("{\"type\":\"order.created\"}", "{\"ok\":true}"),
+            await response.ReadAsAsync<DeliveryPayloadResponse>());
+    }
+
+    [Fact]
+    public async Task Payload_Returns404_WhenDeliveryMissing()
+    {
+        var response = await Client.GetAsync($"/deliveries/{Guid.NewGuid()}/payload", Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }

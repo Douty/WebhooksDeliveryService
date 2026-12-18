@@ -23,5 +23,15 @@ public class DeliveryEndpoints : IEndpoints
             return Results.Ok(delivery);
         });
 
+        app.MapGet("/deliveries/{id:guid}/payload", async (Guid id, WebhooksDbContext db, CancellationToken ct) =>
+        {
+            var payload = await db.Deliveries.AsNoTracking()
+                .Where(d => d.Id == id)
+                .Select(d => new DeliveryPayloadResponse(d.LastRequestBody, d.LastResponseBody))
+                .FirstOrDefaultAsync(ct);
+
+            return payload is null ? Results.NotFound() : Results.Ok(payload);
+        });
+
     }
 }

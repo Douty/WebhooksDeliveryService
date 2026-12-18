@@ -179,4 +179,38 @@ public class DeliverySenderTests
         Assert.Equal(0, delivery.AttemptCount);
         Assert.Null(delivery.LastAttemptAt);
     }
+
+    private static StubHttpMessageHandler RespondingWith(HttpStatusCode status, string body) =>
+        new((_, _) => Task.FromResult(new HttpResponseMessage(status)
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json"),
+        }));
+
+    [Fact]
+    public async Task SendAsync_SavesTheSentBodyAndTheResponseBody()
+    {
+        var (delivery, handler, _) = await SendAsync(RespondingWith(HttpStatusCode.OK, "{\"ok\":true}"));
+
+        Assert.Equal(Assert.Single(handler.Requests).Body, delivery.LastRequestBody);
+        Assert.Equal("{\"ok\":true}", delivery.LastResponseBody);
+    }
+
+    [Fact]
+    public async Task SendAsync_KeepsOnlyTheStartOfLargeResponseBodies()
+    {
+        var (delivery, _, _) = await SendAsync(
+            RespondingWith(HttpStatusCode.OK, new string('x', DeliverySender.MaxResponseBodyBytes * 3)));
+
+        Assert.Equal(DeliverySender.MaxResponseBodyBytes, delivery.LastResponseBody!.Length);
+        Assert.Equal(DeliveryStatus.Succeeded, delivery.Status);
+    }
+
+    [Fact]
+    public async Task SendAsync_SavesNoResponseBody_WhenConnectionFails()
+    {
+        var (delivery, _, _) = await SendAsync(StubHttpMessageHandler.Throwing(new HttpRequestException("refused")));
+
+        Assert.NotNull(delivery.LastRequestBody);
+        Assert.Null(delivery.LastResponseBody);
+    }
 }
