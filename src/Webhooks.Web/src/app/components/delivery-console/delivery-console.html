@@ -57,40 +57,30 @@
               } @else {
                 <section class="panel" aria-label="Request">
                   <h3>Request</h3>
-                  @let summary = raw() ? null : toOrderSummary(payload.requestBody);
-                  @if (summary) {
+                  @let rows = raw() ? null : toRequestSummary(payload.requestBody);
+                  @if (rows) {
                     <dl class="fields">
-                      <div>
-                        <dt>Event</dt>
-                        <dd>{{ summary.event }}</dd>
-                      </div>
-                      <div>
-                        <dt>Time</dt>
-                        <dd>{{ summary.time | date: 'medium' }}</dd>
-                      </div>
-                      <div>
-                        <dt>Items</dt>
-                        <dd>
-                          <ul class="items">
-                            @for (item of summary.items; track $index) {
-                              <li>
-                                {{ item.quantity }} × {{ item.name }}
-                                <span class="price">{{ item.price * item.quantity | currency }}</span>
-                              </li>
-                            } @empty {
-                              <li>None</li>
+                      @for (row of rows; track $index) {
+                        <div>
+                          <dt>{{ row.label }}</dt>
+                          <dd>
+                            @if (row.lines) {
+                              <ul class="items">
+                                @for (line of row.lines; track $index) {
+                                  <li>
+                                    {{ line.text }}
+                                    <span class="price">{{ line.detail }}</span>
+                                  </li>
+                                } @empty {
+                                  <li>None</li>
+                                }
+                              </ul>
+                            } @else {
+                              {{ row.value }}
                             }
-                          </ul>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Cart total</dt>
-                        <dd>{{ summary.total | currency }}</dd>
-                      </div>
-                      <div>
-                        <dt>Order ID</dt>
-                        <dd>{{ summary.orderId }}</dd>
-                      </div>
+                          </dd>
+                        </div>
+                      }
                     </dl>
                   } @else {
                     <pre>{{ formatBody(payload.requestBody) }}</pre>

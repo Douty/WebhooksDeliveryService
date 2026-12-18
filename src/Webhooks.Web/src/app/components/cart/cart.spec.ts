@@ -30,6 +30,7 @@ describe('Cart', () => {
     cart = TestBed.inject(CartStore);
     http = TestBed.inject(HttpTestingController);
     cart.add(mug, 2);
+    http.expectOne(EVENTS_URL).flush({});
     await fixture.whenStable();
   });
 

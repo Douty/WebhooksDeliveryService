@@ -1,14 +1,23 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Product } from '../models/product';
+import { CART_ITEM_ADDED, CART_ITEM_REMOVED, createCartEvent } from './cart-events';
 import { CartStore, MAX_QUANTITY } from './cart-store';
+import { EVENTS_URL } from './order-api';
 
 describe('CartStore', () => {
   const mug: Product = { id: 1, name: 'Mug', description: '', price: 12 };
   const shirt: Product = { id: 2, name: 'Shirt', description: '', price: 25 };
   let cart: CartStore;
+  let http: HttpTestingController;
 
   beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     cart = TestBed.inject(CartStore);
+    http = TestBed.inject(HttpTestingController);
   });
 
   it('starts empty', () => {
@@ -54,5 +63,25 @@ describe('CartStore', () => {
 
     cart.clear();
     expect(cart.items()).toEqual([]);
+  });
+
+  it('sends a cart event for each quantity change', () => {
+    cart.add(mug, 2);
+    cart.setQuantity(mug.id, 5);
+    cart.setQuantity(mug.id, 5);
+    cart.remove(mug.id);
+
+    const bodies = http.match(EVENTS_URL).map((request) => request.request.body);
+    expect(bodies).toEqual([
+      createCartEvent(mug, 0, 2),
+      createCartEvent(mug, 2, 5),
+      createCartEvent(mug, 5, 0),
+    ]);
+    expect(bodies.map((body) => body.type)).toEqual([
+      CART_ITEM_ADDED,
+      CART_ITEM_ADDED,
+      CART_ITEM_REMOVED,
+    ]);
+    expect(bodies[2].payload).toEqual({ productId: 1, name: 'Mug', quantity: 5, price: 12, cartQuantity: 0 });
   });
 });

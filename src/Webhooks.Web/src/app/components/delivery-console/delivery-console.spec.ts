@@ -12,8 +12,9 @@ import {
   DeliveryConsole,
   describeEntry,
   formatBody,
+  labelFor,
   toFields,
-  toOrderSummary,
+  toRequestSummary,
 } from './delivery-console';
 
 function entry(overrides: Partial<DeliveryLogEntry>): DeliveryLogEntry {
@@ -73,23 +74,66 @@ describe('toFields', () => {
   });
 });
 
-describe('toOrderSummary', () => {
-  it('pulls out the event, time, items, total and order id', () => {
-    const body =
-      '{"type":"order.created","timestamp":"2026-12-18T12:00:00Z","data":{"orderId":"o-1","items":[{"name":"Keyboard","quantity":2,"price":250}],"total":500}}';
+describe('labelFor', () => {
+  it('names the envelope fields and turns camelCase keys into words', () => {
+    expect(labelFor('type')).toBe('Event');
+    expect(labelFor('timestamp')).toBe('Time');
+    expect(labelFor('orderId')).toBe('Order ID');
+    expect(labelFor('cartQuantity')).toBe('Cart quantity');
+    expect(labelFor('total')).toBe('Total');
+  });
+});
 
-    expect(toOrderSummary(body)).toEqual({
-      event: 'order.created',
-      time: '2026-12-18T12:00:00Z',
-      items: [{ name: 'Keyboard', quantity: 2, price: 250 }],
-      total: 500,
-      orderId: 'o-1',
-    });
+describe('toRequestSummary', () => {
+  const time = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'medium' }).format(
+    new Date('2026-12-18T12:00:00Z'),
+  );
+
+  it('gives an order one row per JSON field, in the same order', () => {
+    const body =
+      '{"type":"order.created","timestamp":"2026-12-18T12:00:00Z","data":{"orderId":"o-1","items":[{"productId":2,"name":"Keyboard","quantity":2,"price":250}],"total":500}}';
+
+    expect(toRequestSummary(body)).toEqual([
+      { label: 'Event', value: 'order.created' },
+      { label: 'Time', value: time },
+      { label: 'Order ID', value: 'o-1' },
+      {
+        label: 'Items',
+        value: '',
+        lines: [{ text: '2 × Keyboard', detail: '$250.00 each · ID 2' }],
+      },
+      { label: 'Total', value: '$500.00' },
+    ]);
+  });
+
+  it('gives a cart event its own fields and nothing an order has', () => {
+    const body =
+      '{"type":"cart.item_added","timestamp":"2026-12-18T12:00:00Z","data":{"productId":2,"name":"Keyboard","quantity":1,"price":250,"cartQuantity":3}}';
+
+    expect(toRequestSummary(body)).toEqual([
+      { label: 'Event', value: 'cart.item_added' },
+      { label: 'Time', value: time },
+      { label: 'Product ID', value: '2' },
+      { label: 'Name', value: 'Keyboard' },
+      { label: 'Quantity', value: '1' },
+      { label: 'Price', value: '$250.00' },
+      { label: 'Cart quantity', value: '3' },
+    ]);
+  });
+
+  it('flattens nested objects it has no special view for', () => {
+    const body = '{"type":"x","data":{"customer":{"name":"Ada","vip":true}}}';
+
+    expect(toRequestSummary(body)).toEqual([
+      { label: 'Event', value: 'x' },
+      { label: 'Customer › name', value: 'Ada' },
+      { label: 'Customer › vip', value: 'true' },
+    ]);
   });
 
   it('gives up on bodies that are not events', () => {
-    expect(toOrderSummary('not json')).toBeNull();
-    expect(toOrderSummary('{"accepted":true}')).toBeNull();
+    expect(toRequestSummary('not json')).toBeNull();
+    expect(toRequestSummary('{"accepted":true}')).toBeNull();
   });
 });
 
@@ -257,11 +301,36 @@ describe('DeliveryConsole', () => {
       const labels = [...fixture.nativeElement.querySelectorAll('.fields dt')].map((dt: Element) =>
         dt.textContent?.trim(),
       );
-      expect(labels).toEqual(['Event', 'Time', 'Items', 'Cart total', 'Order ID', 'accepted']);
+      expect(labels).toEqual(['Event', 'Time', 'Order ID', 'Items', 'Total', 'accepted']);
       expect(detailText()).toContain('2 × Keyboard');
+      expect(detailText()).toContain('$250.00 each');
       expect(detailText()).toContain('$500.00');
       expect(detailText()).toContain('o-1');
       expect(detailText()).toContain('HTTP 200');
+    });
+
+    it('shows a cart event with its own fields', () => {
+      showDeliveries([delivery('a1', {})]);
+      openWith({
+        requestBody:
+          '{"type":"cart.item_removed","timestamp":"2026-12-18T12:00:00Z","data":{"productId":2,"name":"Keyboard","quantity":1,"price":250,"cartQuantity":0}}',
+        responseBody: null,
+      });
+
+      const labels = [...fixture.nativeElement.querySelectorAll('.fields dt')].map((dt: Element) =>
+        dt.textContent?.trim(),
+      );
+      expect(labels).toEqual([
+        'Event',
+        'Time',
+        'Product ID',
+        'Name',
+        'Quantity',
+        'Price',
+        'Cart quantity',
+      ]);
+      expect(detailText()).toContain('Keyboard');
+      expect(detailText()).toContain('$250.00');
     });
 
     it('switches to the raw JSON with the toggle', () => {

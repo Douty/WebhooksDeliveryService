@@ -1,6 +1,7 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { Product } from '../models/product';
 import { clampWholeNumber } from '../utils/clamp-whole-number';
+import { CartEvents } from './cart-events';
 
 export interface CartItem {
   product: Product;
@@ -15,6 +16,7 @@ export function clampQuantity(quantity: number): number {
 
 @Injectable({ providedIn: 'root' })
 export class CartStore {
+  private readonly cartEvents = inject(CartEvents);
   private readonly itemList = signal<CartItem[]>([]);
 
   readonly items = this.itemList.asReadonly();
@@ -24,30 +26,46 @@ export class CartStore {
   );
 
   add(product: Product, quantity: number): void {
-    this.itemList.update((items) => {
-      const existing = items.find((item) => item.product.id === product.id);
-      if (!existing) {
-        return [...items, { product, quantity: clampQuantity(quantity) }];
-      }
-      return items.map((item) =>
-        item === existing ? { ...item, quantity: clampQuantity(item.quantity + quantity) } : item,
-      );
-    });
+    const before = this.quantityOf(product.id);
+    const after = clampQuantity(before + quantity);
+    if (after === before) {
+      return;
+    }
+
+    this.itemList.update((items) =>
+      before
+        ? items.map((item) => (item.product.id === product.id ? { ...item, quantity: after } : item))
+        : [...items, { product, quantity: after }],
+    );
+    this.cartEvents.quantityChanged(product, before, after);
   }
 
   setQuantity(productId: number, quantity: number): void {
-    this.itemList.update((items) =>
-      items.map((item) =>
-        item.product.id === productId ? { ...item, quantity: clampQuantity(quantity) } : item,
-      ),
-    );
+    const existing = this.find(productId);
+    if (existing) {
+      this.add(existing.product, clampQuantity(quantity) - existing.quantity);
+    }
   }
 
   remove(productId: number): void {
-    this.itemList.update((items) => items.filter((item) => item.product.id !== productId));
+    const existing = this.find(productId);
+    if (!existing) {
+      return;
+    }
+
+    this.itemList.update((items) => items.filter((item) => item !== existing));
+    this.cartEvents.quantityChanged(existing.product, existing.quantity, 0);
   }
 
   clear(): void {
     this.itemList.set([]);
+  }
+
+  private find(productId: number): CartItem | undefined {
+    return this.items().find((item) => item.product.id === productId);
+  }
+
+  private quantityOf(productId: number): number {
+    return this.find(productId)?.quantity ?? 0;
   }
 }
