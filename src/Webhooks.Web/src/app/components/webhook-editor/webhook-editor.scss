@@ -130,8 +130,13 @@
 }
 
 .list-title {
+  display: flex;
   margin: 2rem 0 0.75rem;
-  font-size: 1rem;
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
 }
 
 .webhook-list {

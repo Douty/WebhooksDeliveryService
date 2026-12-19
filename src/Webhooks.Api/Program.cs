@@ -9,7 +9,7 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddValidation();
 
-// Enums go out as "Pending" instead of 0
+
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 

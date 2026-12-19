@@ -5,6 +5,7 @@ import { CursorShine } from '../../directives/cursor-shine';
 import { MAX_WEBHOOK_NAME_LENGTH, WebhookStore } from '../../services/webhook-store';
 import { apiErrorMessage } from '../../utils/api-error-message';
 import { GlassContainer } from '../glass-container/glass-container';
+import { InfoTip } from '../info-tip/info-tip';
 import { WebhookCard } from '../webhook-card/webhook-card';
 
 interface RevealedSecret {
@@ -13,7 +14,7 @@ interface RevealedSecret {
 }
 
 @Component({
-  imports: [CursorShine, GlassContainer, WebhookCard],
+  imports: [CursorShine, GlassContainer, InfoTip, WebhookCard],
   selector: 'app-webhook-editor',
   styleUrl: './webhook-editor.scss',
   templateUrl: './webhook-editor.html',

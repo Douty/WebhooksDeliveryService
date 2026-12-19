@@ -4,7 +4,13 @@
 
     <app-glass-container class="sheet">
       <header class="store-header">
-        <h1>Welcome to my store!</h1>
+        <div class="with-info-tip">
+          <h1>Welcome to my store!</h1>
+          <app-info-tip
+            label="About the store"
+            text="A demo shop. Adding to cart, removing items and checking out each send a message to webhooks listening for that event."
+          />
+        </div>
         <app-cart />
       </header>
 

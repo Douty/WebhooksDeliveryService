@@ -2,9 +2,10 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { CursorShine } from '../../directives/cursor-shine';
 import { BatchOrderSender, MAX_ORDERS_PER_SECOND } from '../../services/batch-order-sender';
 import { GlassContainer } from '../glass-container/glass-container';
+import { InfoTip } from '../info-tip/info-tip';
 
 @Component({
-  imports: [CursorShine, GlassContainer],
+  imports: [CursorShine, GlassContainer, InfoTip],
   selector: 'app-batch-order-bar',
   styleUrl: './batch-order-bar.scss',
   templateUrl: './batch-order-bar.html',

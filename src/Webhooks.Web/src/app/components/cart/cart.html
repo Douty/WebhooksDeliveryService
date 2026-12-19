@@ -15,12 +15,18 @@
 <dialog #dialog class="cart-dialog" aria-labelledby="cart-title" (click)="closeOnBackdrop($event)">
   <app-glass-container class="cart raised">
     <header class="cart-header">
-      <h2 id="cart-title">
-        Cart
-        @if (cart.count()) {
-          <span class="count">{{ itemCountLabel() }}</span>
-        }
-      </h2>
+      <div class="with-info-tip">
+        <h2 id="cart-title">
+          Cart
+          @if (cart.count()) {
+            <span class="count">{{ itemCountLabel() }}</span>
+          }
+        </h2>
+        <app-info-tip
+          label="About the cart"
+          text="Adjust quantities or remove items, then press Checkout to place the order."
+        />
+      </div>
       <button type="button" class="close" aria-label="Close cart" (click)="close()">×</button>
     </header>
 

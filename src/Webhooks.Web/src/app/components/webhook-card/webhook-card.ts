@@ -13,6 +13,7 @@ import { WEBHOOK_EVENTS } from '../../data/webhook-events';
 import { Webhook } from '../../models/webhook';
 import { WebhookStore } from '../../services/webhook-store';
 import { apiErrorMessage } from '../../utils/api-error-message';
+import { InfoTip } from '../info-tip/info-tip';
 
 const COPIED_MESSAGE_MS = 1500;
 const EVENT_LABELS = new Map(WEBHOOK_EVENTS.map((option) => [option.type, option.label]));
@@ -20,6 +21,7 @@ const EVENT_LABELS = new Map(WEBHOOK_EVENTS.map((option) => [option.type, option
 type CardAction = 'removing' | 'rotating' | 'saving';
 
 @Component({
+  imports: [InfoTip],
   selector: 'app-webhook-card',
   styleUrl: './webhook-card.scss',
   templateUrl: './webhook-card.html',

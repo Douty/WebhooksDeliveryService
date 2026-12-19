@@ -8,6 +8,7 @@ import { BatchOrderBar } from '../batch-order-bar/batch-order-bar';
 import { Cart } from '../cart/cart';
 import { DeliveryConsole } from '../delivery-console/delivery-console';
 import { GlassContainer } from '../glass-container/glass-container';
+import { InfoTip } from '../info-tip/info-tip';
 import { WebhookEditor } from '../webhook-editor/webhook-editor';
 
 @Component({
@@ -18,6 +19,7 @@ import { WebhookEditor } from '../webhook-editor/webhook-editor';
     CursorShine,
     DeliveryConsole,
     GlassContainer,
+    InfoTip,
     WebhookEditor,
   ],
   selector: 'app-store-front',

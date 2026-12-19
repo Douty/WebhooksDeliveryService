@@ -33,7 +33,13 @@
 
 @if (shownSecret(); as secret) {
   <div class="secret" role="group" [attr.aria-label]="'Signing secret for ' + name">
-    <p class="secret-title">Signing secret</p>
+    <div class="with-info-tip">
+      <p class="secret-title">Signing secret</p>
+      <app-info-tip
+        label="About the signing secret"
+        text="A key that proves messages really came from this store. Keep it private."
+      />
+    </div>
     <p class="secret-hint">Copy it now, it won't be shown again.</p>
     <div class="value-row">
       <code class="secret-value">{{ secret }}</code>
@@ -53,7 +59,13 @@
 }
 
 <div class="receiver">
-  <p class="receiver-title">Receiver secret</p>
+  <div class="with-info-tip">
+    <p class="receiver-title">Receiver secret</p>
+    <app-info-tip
+      label="About the receiver secret"
+      text="The receiving address uses the signing secret to reject fake messages. Update it here after you rotate."
+    />
+  </div>
   @if (showSecretForm()) {
     @if (webhook().receiverSecret === 'outdated') {
       <p class="receiver-warning">

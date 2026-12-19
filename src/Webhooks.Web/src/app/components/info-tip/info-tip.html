@@ -1,0 +1,16 @@
+<button
+  #trigger
+  type="button"
+  class="trigger"
+  [attr.aria-label]="label()"
+  [attr.aria-describedby]="id"
+  (mouseenter)="show(trigger)"
+  (mouseleave)="hide()"
+  (focus)="show(trigger)"
+  (click)="show(trigger)"
+  (blur)="hide()"
+  (keydown.escape)="hide()"
+>
+  i
+</button>
+<span #bubble class="bubble" popover="manual" role="tooltip" [id]="id">{{ text() }}</span>

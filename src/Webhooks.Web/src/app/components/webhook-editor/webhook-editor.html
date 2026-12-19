@@ -1,7 +1,13 @@
 <app-glass-container class="editor">
   <section aria-labelledby="webhook-editor-title">
     <header class="editor-header">
-      <h2 id="webhook-editor-title">Webhooks</h2>
+      <div class="with-info-tip">
+        <h2 id="webhook-editor-title">Webhooks</h2>
+        <app-info-tip
+          label="About webhooks"
+          text="A webhook tells another app when something happens here. Give it a name, tick the events you care about, then press Create webhook."
+        />
+      </div>
       <p class="subtitle">Pick the events to listen for and get a URL that receives them.</p>
     </header>
 
@@ -61,7 +67,13 @@
       </button>
     </form>
 
-    <h3 class="list-title">Your webhooks</h3>
+    <div class="with-info-tip list-title">
+      <h3>Your webhooks</h3>
+      <app-info-tip
+        label="About your webhooks"
+        text="Each card shows its events and the address messages are sent to. Press × to delete one."
+      />
+    </div>
     @if (webhooks.items().length) {
       @let revealed = revealedSecret();
       <ul class="webhook-list">

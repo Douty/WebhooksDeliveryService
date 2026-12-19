@@ -9,6 +9,7 @@ import {
   FeedConnection,
 } from '../../services/delivery-feed';
 import { GlassContainer } from '../glass-container/glass-container';
+import { InfoTip } from '../info-tip/info-tip';
 
 const TAGS: Record<DeliveryLogKind, string> = {
   queued: 'QUEUED',
@@ -178,7 +179,7 @@ export function toRequestSummary(body: string): SummaryRow[] | null {
 }
 
 @Component({
-  imports: [DatePipe, GlassContainer],
+  imports: [DatePipe, GlassContainer, InfoTip],
   providers: [DeliveryFeed],
   selector: 'app-delivery-console',
   styleUrl: './delivery-console.scss',

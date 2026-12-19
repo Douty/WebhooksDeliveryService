@@ -1,7 +1,13 @@
 <app-glass-container class="console">
   <section aria-labelledby="delivery-console-title">
     <header class="console-header">
-      <h2 id="delivery-console-title">Delivery console</h2>
+      <div class="with-info-tip">
+        <h2 id="delivery-console-title">Delivery console</h2>
+        <app-info-tip
+          label="About the delivery console"
+          text="A live log of every message sent to your webhooks. Click a finished line to see what was sent and the reply."
+        />
+      </div>
       <span class="connection" [class]="feed.connection()">{{ connectionLabel() }}</span>
       <dl class="counts">
         <div class="count pending">
@@ -25,6 +31,10 @@
       >
         {{ raw() ? 'Raw JSON' : 'Friendly view' }}
       </button>
+      <app-info-tip
+        label="About the view toggle"
+        text="Friendly view shows readable details. Raw JSON shows the exact data sent."
+      />
     </header>
 
     <div class="log" role="log" aria-live="off" aria-label="Delivery log" tabindex="0">

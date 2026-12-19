@@ -13,11 +13,12 @@ import { CursorShine } from '../../directives/cursor-shine';
 import { CartStore, MAX_QUANTITY } from '../../services/cart-store';
 import { OrderApi, toOrderLine } from '../../services/order-api';
 import { GlassContainer } from '../glass-container/glass-container';
+import { InfoTip } from '../info-tip/info-tip';
 
 type CheckoutState = 'idle' | 'placing' | 'failed';
 
 @Component({
-  imports: [CurrencyPipe, CursorShine, GlassContainer],
+  imports: [CurrencyPipe, CursorShine, GlassContainer, InfoTip],
   selector: 'app-cart',
   styleUrl: './cart.scss',
   templateUrl: './cart.html',
