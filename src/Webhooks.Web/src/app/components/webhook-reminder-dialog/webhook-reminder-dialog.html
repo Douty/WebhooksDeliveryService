@@ -1,0 +1,55 @@
+<dialog
+  #dialog
+  class="reminder-dialog"
+  aria-labelledby="webhook-reminder-title"
+  aria-describedby="webhook-reminder-message"
+  (click)="closeOnBackdrop($event)"
+  (cancel)="creating() && $event.preventDefault()"
+  (close)="reminder.dismiss()"
+>
+  <app-glass-container class="reminder raised">
+    <header class="reminder-header">
+      <h2 id="webhook-reminder-title">Create a webhook first</h2>
+      <button
+        type="button"
+        class="close"
+        aria-label="Close"
+        [disabled]="creating()"
+        (click)="close()"
+      >
+        ×
+      </button>
+    </header>
+
+    <p id="webhook-reminder-message" class="message">
+      Store actions are delivered to your webhooks. Without one, nothing shows up in the delivery
+      console. Set one up in the Webhooks panel, or let us create one that listens to every event.
+    </p>
+
+    @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+
+    <div class="actions">
+      <button
+        type="button"
+        class="frutiger-aero-button medium secondary"
+        appCursorShine
+        [disabled]="creating()"
+        (click)="close()"
+      >
+        Got it
+      </button>
+      <button
+        type="button"
+        class="frutiger-aero-button medium"
+        appCursorShine
+        autofocus
+        [disabled]="creating()"
+        (click)="createForMe()"
+      >
+        {{ creating() ? 'Creating…' : 'Create one for me' }}
+      </button>
+    </div>
+  </app-glass-container>
+</dialog>
