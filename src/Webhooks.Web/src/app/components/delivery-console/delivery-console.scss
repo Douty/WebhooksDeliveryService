@@ -24,7 +24,7 @@ $danger: oklch(78% 0.14 25);
     font-size: 1.15rem;
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
     > .with-info-tip:first-child {
       flex-basis: 100%;
     }
@@ -66,7 +66,7 @@ $danger: oklch(78% 0.14 25);
   margin: 0 0 0 auto;
   font-size: 0.85rem;
 
-  @media (max-width: 600px) {
+  @media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
     margin-left: 0;
   }
 
