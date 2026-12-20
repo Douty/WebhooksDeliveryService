@@ -8,10 +8,13 @@
 }
 
 .page {
+  --side-width: 400px;
+  --gap: 1.5rem;
+
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, var(--side-width));
   align-items: start;
-  gap: 1.5rem;
+  gap: var(--gap);
   max-width: 1500px;
   margin-inline: auto;
 
@@ -24,34 +27,45 @@
   display: grid;
   gap: 1.5rem;
   min-width: 0;
-
-  app-batch-order-bar {
-    @media (max-width: 1199px) {
-      order: 1;
-    }
-  }
 }
 
 .side {
+  position: relative;
   align-self: stretch;
   min-width: 0;
 
   @media (max-width: 1199px) {
+    position: static;
     order: -1;
   }
 }
 
 .webhooks {
-  position: sticky;
-  top: var(--page-padding);
+  position: absolute;
+  inset: 0;
 
   @media (max-width: 1199px) {
     position: static;
   }
 }
 
+.batch-orders {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(100% - var(--side-width) - var(--gap));
+
+  @media (max-width: 1199px) {
+    order: 1;
+    width: 100%;
+  }
+}
+
 .delivery-console {
   grid-column: 1 / -1;
+
+  @media (max-width: 1199px) {
+    order: 1;
+  }
 }
 
 .sheet {

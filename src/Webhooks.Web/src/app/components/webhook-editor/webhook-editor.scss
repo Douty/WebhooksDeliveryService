@@ -7,11 +7,24 @@
   --glass-padding: clamp(1.25rem, 3vw, 2rem);
 
   box-sizing: border-box;
-  max-height: calc(100dvh - 2 * var(--page-padding, 0px));
-  overflow-y: auto;
+  height: 100%;
 
   @media (max-width: 1199px) {
-    max-height: none;
+    height: auto;
+  }
+}
+
+.editor-content {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+
+  @media (max-width: 1199px) {
+    height: auto;
+    padding: 0;
     overflow-y: visible;
   }
 }

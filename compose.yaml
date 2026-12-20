@@ -32,6 +32,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    develop:
+      watch:
+        - action: rebuild
+          path: src/Webhooks.Api
+          ignore:
+            - bin/
+            - obj/
 
   web:
     build:
@@ -41,6 +48,14 @@ services:
       - "${WEB_PORT:-4200}:8080"
     depends_on:
       - api
+    develop:
+      watch:
+        - action: rebuild
+          path: src/Webhooks.Web
+          ignore:
+            - node_modules/
+            - dist/
+            - .angular/
 
 volumes:
   pgdata:
