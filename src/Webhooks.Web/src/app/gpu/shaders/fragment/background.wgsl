@@ -11,6 +11,7 @@ const GLOW_CENTER: vec2f = vec2f(0.3, 0.75);
 const GLOW_BRIGHTNESS: f32 = 0.22;
 const GLOW_FALLOFF: f32 = 2.5;
 const VIGNETTE_STRENGTH: f32 = 0.8;
+const FLARE_BRIGHTNESS: f32 = 0.4;
 
 fn random(seed: vec2f) -> f32 {
   return fract(sin(dot(seed, vec2f(12.9898, 78.233))) * 43758.5453);
@@ -40,6 +41,7 @@ fn ditherNoise(pixel: vec2f) -> f32 {
 fn main(fragmentIn: FragmentIn) -> @location(0) vec4f {
   let baseColor: vec3f = scene.themeColor.rgb * scene.themeColor.a;
   let shadedColor: vec3f = (verticalGradient(baseColor, fragmentIn.uv.y) + cornerGlow(baseColor, fragmentIn.uv)) * vignette(fragmentIn.uv);
-  let finalColor: vec3f = shadedColor + ditherNoise(fragmentIn.pixel.xy);
+  let flaredColor: vec3f = shadedColor * (1.0 + scene.flare * FLARE_BRIGHTNESS);
+  let finalColor: vec3f = flaredColor + ditherNoise(fragmentIn.pixel.xy);
   return vec4f(finalColor * scene.fadeIn, 1.0);
 }

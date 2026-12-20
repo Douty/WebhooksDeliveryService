@@ -15,6 +15,7 @@ const SHEEN_TRAVEL_DISTANCE: f32 = 9.0;
 const SHEEN_TIGHTNESS: f32 = 1.5;
 const SHEEN_BRIGHTNESS: f32 = 1.2;
 const THEME_TINT_AMOUNT: f32 = 0.2;
+const FLARE_BRIGHTNESS: f32 = 1.5;
 
 fn normalFacingCamera(normal: vec3f, toCamera: vec3f) -> vec3f {
   let unitNormal: vec3f = normalize(normal);
@@ -43,7 +44,8 @@ fn main(fragmentIn: FragmentIn) -> @location(0) vec4f {
   let grazing: f32 = max(1.0 - dot(normal, toCamera), 0.0);
 
   let lighting: f32 = rimLight(grazing) + specularGlint(normal, toCamera) + movingSheen(fragmentIn.worldPosition.x, grazing);
-  let brightness: f32 = lighting * fragmentIn.edgeFade * scene.fadeIn;
+  let flare: f32 = 1.0 + scene.flare * FLARE_BRIGHTNESS;
+  let brightness: f32 = lighting * flare * fragmentIn.edgeFade * scene.fadeIn;
   let ribbonColor: vec3f = mix(vec3f(1.0), scene.themeColor.rgb, THEME_TINT_AMOUNT);
   return vec4f(ribbonColor * brightness, brightness);
 }

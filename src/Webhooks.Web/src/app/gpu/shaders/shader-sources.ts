@@ -9,6 +9,9 @@ import ribbonFragment from './fragment/ribbon.wgsl';
 import sparkleFragment from './fragment/sparkle.wgsl';
 import blurFragment from './fragment/blur.wgsl';
 import compositeFragment from './fragment/composite.wgsl';
+import { SPARKLE_COUNT } from '../wave-config';
+
+const sparkleConstants = `const BASE_SPARKLE_COUNT: f32 = ${SPARKLE_COUNT}.0;\n`;
 
 export interface ShaderSource {
   vertex: string;
@@ -25,7 +28,7 @@ export const SHADER_SOURCES = {
     fragment: sceneUniforms + ribbonFragment,
   },
   sparkles: {
-    vertex: sceneUniforms + ribbonHeight + sparkleVertex,
+    vertex: sceneUniforms + ribbonHeight + sparkleConstants + sparkleVertex,
     fragment: sparkleFragment,
   },
   blur: {

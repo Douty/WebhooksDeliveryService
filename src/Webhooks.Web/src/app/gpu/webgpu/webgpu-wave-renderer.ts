@@ -1,6 +1,7 @@
 import { Vec3 } from '../matrix';
 import { createRibbonGrid } from '../ribbon-grid';
 import {
+  BOOSTED_SPARKLE_COUNT,
   createLayerSettings,
   FULLSCREEN_TRIANGLE_VERTEX_COUNT,
   LAYER_SETTINGS_BYTES,
@@ -8,7 +9,6 @@ import {
   MSAA_SAMPLE_COUNT,
   QUAD_VERTEX_COUNT,
   RIBBON_SHEET_COUNT,
-  SPARKLE_COUNT,
 } from '../wave-config';
 import { SCENE_UNIFORM_BYTES, WaveRenderer } from '../wave-renderer';
 import {
@@ -165,7 +165,7 @@ export class WebGpuWaveRenderer extends WaveRenderer {
     pass.drawIndexed(this.ribbon.indexCount, RIBBON_SHEET_COUNT);
 
     pass.setPipeline(this.pipelines.sparkles);
-    pass.draw(QUAD_VERTEX_COUNT, SPARKLE_COUNT);
+    pass.draw(QUAD_VERTEX_COUNT, BOOSTED_SPARKLE_COUNT);
     pass.end();
   }
 

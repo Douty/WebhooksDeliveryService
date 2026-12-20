@@ -6,6 +6,8 @@ export const RIBBON_COLUMNS = 280;
 export const RIBBON_ROWS = 56;
 export const RIBBON_SHEET_COUNT = 2;
 export const SPARKLE_COUNT = 240;
+export const BOOSTED_SPARKLE_COUNT = SPARKLE_COUNT * 3;
+export const BOOSTED_SPARKLE_SPEED = 6;
 export const MSAA_SAMPLE_COUNT = 4;
 
 export const GLOW_BLUR_SIGMA = 1;

@@ -48,7 +48,7 @@ fn quadCorner(vertexIndex: u32) -> vec2f {
 }
 
 fn sparkleWorldPosition(seeds: SparkleSeeds) -> vec3f {
-  let drift: f32 = scene.time * DRIFT_SPEED * (DRIFT_SPEED_BASE + seeds.size);
+  let drift: f32 = scene.sparkleTime * DRIFT_SPEED * (DRIFT_SPEED_BASE + seeds.size);
   let x: f32 = fract(seeds.startX + drift) * (2.0 * SPARKLE_HALF_WIDTH) - SPARKLE_HALF_WIDTH;
   let z: f32 = mix(-SPARKLE_HALF_DEPTH, SPARKLE_HALF_DEPTH, seeds.depth);
   let sheetIndex: f32 = select(0.0, 1.0, seeds.sheet > BACK_SHEET_CHANCE_THRESHOLD);
@@ -58,7 +58,7 @@ fn sparkleWorldPosition(seeds: SparkleSeeds) -> vec3f {
 
 fn twinkle(seeds: SparkleSeeds) -> f32 {
   let speed: f32 = TWINKLE_MIN_SPEED + seeds.startX * TWINKLE_SPEED_RANGE;
-  let pulse: f32 = 0.5 + 0.5 * sin(scene.time * speed + seeds.depth * TWINKLE_PHASE_SPREAD);
+  let pulse: f32 = 0.5 + 0.5 * sin(scene.sparkleTime * speed + seeds.depth * TWINKLE_PHASE_SPREAD);
   return pulse * pulse * pulse;
 }
 
@@ -75,10 +75,11 @@ fn main(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) sparkl
   let corner: vec2f = quadCorner(vertexIndex);
   let cornerOffset: vec2f = corner * sparkleSizeInClipSpace(seeds) * centerClip.w;
   let sideFade: f32 = smoothstep(SPARKLE_HALF_WIDTH, SPARKLE_FADE_START, abs(worldPosition.x));
+  let boostFade: f32 = select(1.0, scene.boost, f32(sparkleIndex) >= BASE_SPARKLE_COUNT);
 
   var vertexOut: VertexOut;
   vertexOut.clipPosition = centerClip + vec4f(cornerOffset, 0.0, 0.0);
   vertexOut.quadUv = corner;
-  vertexOut.brightness = twinkle(seeds) * MAX_BRIGHTNESS * sideFade * scene.fadeIn;
+  vertexOut.brightness = twinkle(seeds) * MAX_BRIGHTNESS * sideFade * boostFade * scene.fadeIn;
   return vertexOut;
 }

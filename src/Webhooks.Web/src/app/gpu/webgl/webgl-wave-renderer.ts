@@ -1,6 +1,7 @@
 import { Vec3 } from '../matrix';
 import { createRibbonGrid, RIBBON_VERTEX_STRIDE, RibbonGrid } from '../ribbon-grid';
 import {
+  BOOSTED_SPARKLE_COUNT,
   createLayerSettings,
   FULLSCREEN_TRIANGLE_VERTEX_COUNT,
   LAYER_SETTINGS_BYTES,
@@ -8,7 +9,6 @@ import {
   MSAA_SAMPLE_COUNT,
   QUAD_VERTEX_COUNT,
   RIBBON_SHEET_COUNT,
-  SPARKLE_COUNT,
 } from '../wave-config';
 import { SCENE_UNIFORM_BYTES, WaveRenderer } from '../wave-renderer';
 import {
@@ -140,7 +140,7 @@ export class WebGlWaveRenderer extends WaveRenderer {
 
     gl.useProgram(this.programs.sparkles);
     gl.bindVertexArray(this.emptyVertexArray);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, QUAD_VERTEX_COUNT, SPARKLE_COUNT);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, QUAD_VERTEX_COUNT, BOOSTED_SPARKLE_COUNT);
 
     if (targets.multisampledWave) {
       this.resolveMultisampled(targets.multisampledWave, targets.waveLayer);

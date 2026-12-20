@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CursorShine } from '../../directives/cursor-shine';
 import { CartStore, MAX_QUANTITY } from '../../services/cart-store';
 import { OrderApi, toOrderLine } from '../../services/order-api';
+import { OrderPlaced } from '../../services/order-placed';
 import { GlassContainer } from '../glass-container/glass-container';
 import { InfoTip } from '../info-tip/info-tip';
 
@@ -34,6 +35,7 @@ export class Cart {
     return count === 1 ? '1 item' : `${count} items`;
   });
   private readonly orders = inject(OrderApi);
+  private readonly orderPlaced = inject(OrderPlaced);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
@@ -72,6 +74,7 @@ export class Cart {
           this.cart.clear();
           this.placedOrderTotal.set(total);
           this.checkoutState.set('idle');
+          this.orderPlaced.notify();
         },
         error: () => this.checkoutState.set('failed'),
       });
