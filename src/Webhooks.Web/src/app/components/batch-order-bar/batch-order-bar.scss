@@ -157,6 +157,10 @@ input[type='range'] {
   width: 9rem;
   accent-color: oklch(78% 0.12 196);
   cursor: pointer;
+
+  @media (pointer: coarse) {
+    height: 2.75rem;
+  }
 }
 
 input:disabled {

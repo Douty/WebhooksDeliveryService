@@ -23,18 +23,20 @@
           <dd>{{ feed.counts().failed }}</dd>
         </div>
       </dl>
-      <button
-        type="button"
-        class="view-toggle"
-        [class.friendly]="!raw()"
-        (click)="raw.set(!raw())"
-      >
-        {{ raw() ? 'Raw JSON' : 'Friendly view' }}
-      </button>
-      <app-info-tip
-        label="About the view toggle"
-        text="Friendly view shows readable details. Raw JSON shows the exact data sent."
-      />
+      <div class="with-info-tip">
+        <button
+          type="button"
+          class="view-toggle"
+          [class.friendly]="!raw()"
+          (click)="raw.set(!raw())"
+        >
+          {{ raw() ? 'Raw JSON' : 'Friendly view' }}
+        </button>
+        <app-info-tip
+          label="About the view toggle"
+          text="Friendly view shows readable details. Raw JSON shows the exact data sent."
+        />
+      </div>
     </header>
 
     <div class="log" role="log" aria-live="off" aria-label="Delivery log" tabindex="0">

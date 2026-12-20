@@ -24,11 +24,21 @@
   display: grid;
   gap: 1.5rem;
   min-width: 0;
+
+  app-batch-order-bar {
+    @media (max-width: 1199px) {
+      order: 1;
+    }
+  }
 }
 
 .side {
   align-self: stretch;
   min-width: 0;
+
+  @media (max-width: 1199px) {
+    order: -1;
+  }
 }
 
 .webhooks {
@@ -59,10 +69,18 @@
 
   h1 {
     margin: 0;
+    font-size: clamp(1.5rem, 7vw, 2rem);
   }
+}
 
-  app-cart {
-    margin-left: auto;
+app-cart {
+  width: fit-content;
+  margin: 2rem 0 0 auto;
+
+  @media (max-width: 1199px) {
+    position: sticky;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    z-index: 1;
   }
 }
 
@@ -133,6 +151,12 @@
   justify-content: space-between;
   gap: 0.75rem;
   margin-top: 0.75rem;
+
+  @media (pointer: coarse) {
+    > button {
+      flex-grow: 1;
+    }
+  }
 }
 
 .quantity {

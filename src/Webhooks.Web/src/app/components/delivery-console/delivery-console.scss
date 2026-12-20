@@ -23,6 +23,12 @@ $danger: oklch(78% 0.14 25);
     margin: 0;
     font-size: 1.15rem;
   }
+
+  @media (max-width: 600px) {
+    > .with-info-tip:first-child {
+      flex-basis: 100%;
+    }
+  }
 }
 
 .connection {
@@ -60,6 +66,10 @@ $danger: oklch(78% 0.14 25);
   margin: 0 0 0 auto;
   font-size: 0.85rem;
 
+  @media (max-width: 600px) {
+    margin-left: 0;
+  }
+
   .count {
     display: flex;
     gap: 0.35em;
@@ -88,12 +98,14 @@ $danger: oklch(78% 0.14 25);
   }
 }
 
-.view-toggle + app-info-tip {
-  margin-left: -0.75rem;
-}
-
 .view-toggle {
   padding: 0.2rem 0.65rem;
+
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+  }
+
   border: 1px solid rgb(255 255 255 / 0.2);
   border-radius: 999px;
   background: transparent;

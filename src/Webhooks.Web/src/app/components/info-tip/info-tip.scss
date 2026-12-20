@@ -19,6 +19,7 @@ $accent: oklch(80% 0.12 196);
   letter-spacing: 0;
   text-transform: none;
   cursor: help;
+  position: relative;
   transition:
     background 200ms ease,
     color 200ms ease;
@@ -32,6 +33,14 @@ $accent: oklch(80% 0.12 196);
   &:focus-visible {
     outline: 2px solid $accent;
     outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -0.75rem;
+    }
   }
 }
 
