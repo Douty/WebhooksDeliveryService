@@ -55,6 +55,23 @@ describe('Cart', () => {
     expect(text()).toContain('Order placed for $24.00');
   });
 
+  it('offers to show the deliveries once the order is placed', async () => {
+    const watched = vi.fn();
+    fixture.componentInstance.watchDeliveries.subscribe(watched);
+    const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+    dialog.close = vi.fn();
+
+    checkoutButton().click();
+    http.expectOne(EVENTS_URL).flush({});
+    await fixture.whenStable();
+
+    expect(checkoutButton().textContent).toContain('Watch deliveries');
+    checkoutButton().click();
+
+    expect(dialog.close).toHaveBeenCalled();
+    expect(watched).toHaveBeenCalledOnce();
+  });
+
   it('keeps the cart and shows an error when the order fails', async () => {
     checkoutButton().click();
     await fixture.whenStable();

@@ -21,12 +21,6 @@ export const PRODUCTS: readonly Product[] = [
   },
   {
     id: 4,
-    name: 'Power Supply',
-    description: 'Steady, quiet power for every part in your build...with room to upgrade',
-    price: 500,
-  },
-  {
-    id: 5,
     name: 'Monitor',
     description: 'Crisp colors and buttery smooth motion for work, games and everything in between',
     price: 500,

@@ -108,5 +108,15 @@
         Order placed for {{ placedOrderTotal() | currency }}
       }
     </p>
+    @if (!cart.items().length && placedOrderTotal() !== null) {
+      <button
+        type="button"
+        class="frutiger-aero-button medium checkout"
+        appCursorShine
+        (click)="closeAndWatch()"
+      >
+        Watch deliveries
+      </button>
+    }
   </app-glass-container>
 </dialog>

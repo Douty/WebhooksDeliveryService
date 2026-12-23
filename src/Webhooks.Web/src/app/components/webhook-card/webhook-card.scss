@@ -4,6 +4,7 @@ $danger: oklch(78% 0.14 25);
 
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
   padding: 0.85rem 1rem;
   border: 1px solid rgb(255 255 255 / 0.12);
@@ -47,13 +48,15 @@ p {
 
 .value-row {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.5rem;
 }
 
 .url,
 .secret-value {
-  flex: 1;
+  flex: 1 1 8rem;
   min-width: 0;
   padding: 0.4rem 0.6rem;
   border-radius: 10px;
@@ -132,6 +135,7 @@ p {
 
 .secret {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   padding: 0.75rem;
   border: 1px solid oklch(85% 0.13 85 / 0.45);
@@ -169,6 +173,7 @@ p {
 
 .receiver {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.45rem;
   padding-top: 0.6rem;
   border-top: 1px solid rgb(255 255 255 / 0.1);
@@ -185,11 +190,13 @@ p {
 
 .secret-form {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.4rem;
 }
 
 .secret-input {
-  flex: 1;
+  flex: 1 1 8rem;
   min-width: 0;
   padding-inline: 0.6em;
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;

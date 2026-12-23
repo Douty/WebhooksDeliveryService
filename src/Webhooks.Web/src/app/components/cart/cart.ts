@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -25,6 +26,8 @@ type CheckoutState = 'idle' | 'placing' | 'failed';
   templateUrl: './cart.html',
 })
 export class Cart {
+  readonly watchDeliveries = output<void>();
+
   protected readonly cart = inject(CartStore);
   protected readonly maxQuantity = MAX_QUANTITY;
   protected readonly placedOrderTotal = signal<number | null>(null);
@@ -49,6 +52,11 @@ export class Cart {
 
   protected close(): void {
     this.dialog().nativeElement.close();
+  }
+
+  protected closeAndWatch(): void {
+    this.close();
+    this.watchDeliveries.emit();
   }
 
   protected closeOnBackdrop(event: MouseEvent): void {

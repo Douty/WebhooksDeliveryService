@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { PRODUCTS } from '../../data/products';
 import { CursorShine } from '../../directives/cursor-shine';
 import { Product } from '../../models/product';
@@ -36,6 +36,10 @@ export class StoreFront {
   private readonly cart = inject(CartStore);
   private readonly reminder = inject(WebhookReminder);
   private readonly quantities = signal<Record<number, number>>({});
+  private readonly deliveryConsole = viewChild.required<DeliveryConsole, ElementRef<HTMLElement>>(
+    DeliveryConsole,
+    { read: ElementRef },
+  );
 
   protected quantityOf(productId: number): number {
     return this.quantities()[productId] ?? 1;
@@ -53,6 +57,10 @@ export class StoreFront {
     this.reminder.remind();
     this.cart.add(product, this.quantityOf(product.id));
     this.setQuantity(product.id, 1);
+  }
+
+  protected showDeliveries(): void {
+    this.deliveryConsole().nativeElement.scrollIntoView({ block: 'nearest' });
   }
 
   private setQuantity(productId: number, value: number): number {

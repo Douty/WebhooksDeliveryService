@@ -1,11 +1,24 @@
 <main class="page">
-  <app-batch-order-bar class="batch-orders" />
+  <header class="intro">
+    <h1>Watch webhooks get signed, sent and delivered live</h1>
+    <p>
+      Create a webhook, place an order in the demo store, and see each message arrive in the
+      delivery console.
+      <a href="https://github.com/Douty/WebhooksDeliveryService" target="_blank" rel="noopener"
+        >View the code on GitHub</a
+      >
+    </p>
+  </header>
+
+  <app-webhook-editor />
 
   <div class="store">
+    <app-batch-order-bar />
+
     <app-glass-container class="sheet">
       <header class="store-header">
         <div class="with-info-tip">
-          <h1>Welcome to my store!</h1>
+          <h2>Welcome to my store!</h2>
           <app-info-tip
             label="About the store"
             text="A demo shop. Adding to cart, removing items and checking out each send a message to webhooks listening for that event."
@@ -18,7 +31,7 @@
           @let quantity = quantityOf(product.id);
           <app-glass-container class="product-card raised">
             <article class="product">
-              <h2>{{ product.name }}</h2>
+              <h3>{{ product.name }}</h3>
               <p>{{ product.description }}</p>
               <p class="price">{{ product.price | currency }}</p>
               <div class="actions">
@@ -77,15 +90,11 @@
         }
       </section>
 
-      <app-cart />
+      <app-cart (watchDeliveries)="showDeliveries()" />
     </app-glass-container>
   </div>
 
-  <div class="side">
-    <app-webhook-editor class="webhooks" />
-  </div>
-
-  <app-delivery-console class="delivery-console" />
+  <app-delivery-console />
 
   <app-webhook-reminder-dialog />
 </main>

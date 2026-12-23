@@ -23,7 +23,7 @@ describe('App', () => {
   it('should show the store front at the root url', async () => {
     const harness = await RouterTestingHarness.create('/');
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(
-      'Welcome to my store!',
+      'Watch webhooks get signed, sent and delivered live',
     );
   });
 });
