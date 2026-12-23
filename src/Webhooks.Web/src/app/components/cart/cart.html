@@ -27,7 +27,9 @@
           text="Adjust quantities or remove items, then press Checkout to place the order."
         />
       </div>
-      <button type="button" class="close" aria-label="Close cart" (click)="close()">×</button>
+      <button type="button" class="close" aria-label="Close cart" autofocus (click)="close()">
+        ×
+      </button>
     </header>
 
     @if (cart.items().length) {
