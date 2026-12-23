@@ -7,6 +7,7 @@ public class DeliveryWorker(IServiceScopeFactory scopeFactory, ILogger<DeliveryW
 {
     private const int BatchSize = 20;
     private static readonly TimeSpan IdleDelay = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan ShutdownSaveTimeout = TimeSpan.FromSeconds(5);
      protected override async Task ExecuteAsync(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
@@ -45,11 +46,52 @@ public class DeliveryWorker(IServiceScopeFactory scopeFactory, ILogger<DeliveryW
             .Take(BatchSize)
             .ToListAsync(ct);
         
-        foreach (var delivery in due)
+        var sends = due.Select(delivery => SendOneAsync(sender, delivery, ct));
+        await Task.WhenAll(sends);
+
+        await SaveResultsAsync(db, ct);
+        return due.Count;
+    }
+
+    private static async Task SaveResultsAsync(WebhooksDbContext db, CancellationToken ct)
+    {
+        using var saveTimeout = new CancellationTokenSource();
+        await using var registration = ct.Register(() => saveTimeout.CancelAfter(ShutdownSaveTimeout));
+
+        while (true)
+        {
+            try
+            {
+                await db.SaveChangesAsync(saveTimeout.Token);
+                return;
+            }
+            catch (DbUpdateConcurrencyException ex) when (ex.Entries.Count > 0)
+            {
+                foreach (var entry in ex.Entries)
+                {
+                    entry.State = EntityState.Detached;
+                }
+            }
+        }
+    }
+
+    private async Task SendOneAsync(DeliverySender sender, Delivery delivery, CancellationToken ct)
+    {
+        try
         {
             await sender.SendAsync(delivery, ct);
-            await db.SaveChangesAsync(ct);
         }
-        return due.Count;
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Delivery {DeliveryId} failed unexpectedly", delivery.Id);
+            delivery.Status = DeliveryStatus.Failed;
+            delivery.LastStatusCode = null;
+            delivery.LastError = "Unexpected error";
+            delivery.AttemptCount++;
+            delivery.LastAttemptAt = DateTimeOffset.UtcNow;
+        }
     }
 }

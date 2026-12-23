@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Webhooks.Api.IntegrationTests.Infrastructure;
 
@@ -140,5 +141,54 @@ public class DeliveryWorkerTests(WebhooksApiFactory factory) : IntegrationTestBa
 
         Assert.Equal(Assert.Single(Factory.Receiver.Received).Body, delivery.LastRequestBody);
         Assert.Equal("""{"received":true}""", delivery.LastResponseBody);
+    }
+
+    [Fact]
+    public async Task WebhookDeletedWhileSending_DoesNotCauseOtherDeliveriesToBeResent()
+    {
+        var evt = await SeedEventAsync();
+        var removed = await SeedSubscriptionAsync(url: "https://subscriber.test/removed");
+        var kept = await SeedSubscriptionAsync(url: "https://subscriber.test/kept");
+        var removedDelivery = await SeedDeliveryAsync(evt, removed);
+        var keptDelivery = await SeedDeliveryAsync(evt, kept);
+        Factory.Receiver.BeforeResponse = async (request, _) =>
+        {
+            if (request.RequestUri == new Uri(removed.Url))
+            {
+                await WithDbAsync(db => db.Subscriptions.Where(s => s.Id == removed.Id).ExecuteDeleteAsync(Ct));
+            }
+        };
+
+        var delivery = await RunUntilAttemptedAsync(keptDelivery.Id);
+
+        Assert.Equal(DeliveryStatus.Succeeded, delivery.Status);
+        Assert.Null(await FindDeliveryAsync(removedDelivery.Id));
+        Assert.Equal(2, Factory.Receiver.Received.Count);
+    }
+
+    [Fact]
+    public async Task Shutdown_SavesFinishedDeliveriesAndLeavesTheRestPending()
+    {
+        var evt = await SeedEventAsync();
+        var slow = await SeedSubscriptionAsync(url: "https://subscriber.test/slow");
+        var fast = await SeedSubscriptionAsync(url: "https://subscriber.test/fast");
+        var slowDelivery = await SeedDeliveryAsync(evt, slow);
+        var fastDelivery = await SeedDeliveryAsync(evt, fast);
+        Factory.Receiver.BeforeResponse = (request, ct) =>
+            request.RequestUri == new Uri(slow.Url) ? Task.Delay(System.Threading.Timeout.Infinite, ct) : Task.CompletedTask;
+
+        await RunWorkerUntilAsync(async () =>
+        {
+            if (Factory.Receiver.Received.Count < 2) return false;
+            await Task.Delay(250, Ct);
+            return true;
+        });
+
+        var finished = await FindDeliveryAsync(fastDelivery.Id);
+        Assert.Equal(DeliveryStatus.Succeeded, finished!.Status);
+        Assert.Equal(1, finished.AttemptCount);
+        var interrupted = await FindDeliveryAsync(slowDelivery.Id);
+        Assert.Equal(DeliveryStatus.Pending, interrupted!.Status);
+        Assert.Equal(0, interrupted.AttemptCount);
     }
 }

@@ -222,6 +222,39 @@ public class DeliverySenderTests
     }
 
     [Fact]
+    public async Task SendAsync_RemovesNulCharactersFromResponseBody()
+    {
+        var (delivery, _, _) = await SendAsync(RespondingWith(HttpStatusCode.OK, "before\0after"));
+
+        Assert.Equal("beforeafter", delivery.LastResponseBody);
+        Assert.Equal(DeliveryStatus.Succeeded, delivery.Status);
+    }
+
+    [Fact]
+    public async Task SendAsync_RecordsTheResult_WhenCancelledAfterTheResponseArrives()
+    {
+        using var shutdown = new CancellationTokenSource();
+        var handler = new StubHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new CancellingStream(shutdown)) }));
+        var delivery = CreateDelivery();
+
+        await new DeliverySender(new StubHttpClientFactory(handler)).SendAsync(delivery, shutdown.Token);
+
+        Assert.Equal(DeliveryStatus.Succeeded, delivery.Status);
+        Assert.Equal(1, delivery.AttemptCount);
+        Assert.NotNull(delivery.LastAttemptAt);
+    }
+
+    private sealed class CancellingStream(CancellationTokenSource source) : MemoryStream
+    {
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            source.Cancel();
+            return ValueTask.FromCanceled<int>(source.Token);
+        }
+    }
+
+    [Fact]
     public async Task SendAsync_SavesNoResponseBody_WhenConnectionFails()
     {
         var (delivery, _, _) = await SendAsync(StubHttpMessageHandler.Throwing(new HttpRequestException("refused")));

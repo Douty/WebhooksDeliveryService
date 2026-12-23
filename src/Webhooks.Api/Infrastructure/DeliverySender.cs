@@ -79,9 +79,9 @@ public class DeliverySender(IHttpClientFactory httpClientFactory)
         {
             await using var stream = await content.ReadAsStreamAsync(timeout.Token);
             var length = await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, timeout.Token);
-            return Encoding.UTF8.GetString(buffer, 0, length);
+            return Encoding.UTF8.GetString(buffer, 0, length).Replace("\0", "");
         }
-        catch (Exception) when (!ct.IsCancellationRequested)
+        catch (Exception)
         {
             return null;
         }
