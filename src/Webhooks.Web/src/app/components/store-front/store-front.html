@@ -76,6 +76,7 @@
                   type="button"
                   class="frutiger-aero-button small"
                   appCursorShine
+                  [attr.aria-label]="'Add to cart: ' + product.name"
                   (click)="addToCart(product)"
                 >
                   Add to cart

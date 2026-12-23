@@ -52,8 +52,7 @@ export class BatchOrderBar {
     if (this.sending()) {
       this.sender.stop();
     } else {
-      this.reminder.remind();
-      this.sender.start(this.count(), this.rate());
+      this.reminder.remindBefore(() => this.sender.start(this.count(), this.rate()));
     }
   }
 }

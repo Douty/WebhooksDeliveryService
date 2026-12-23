@@ -19,6 +19,8 @@ export interface DeliveryPage {
 }
 
 export interface DeliveryPayload {
+  requestHeaders: string | null;
   requestBody: string | null;
   responseBody: string | null;
+  durationMs: number | null;
 }

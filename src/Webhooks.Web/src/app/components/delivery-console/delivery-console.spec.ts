@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Delivery, DeliveryPayload } from '../../models/delivery';
 import { Webhook } from '../../models/webhook';
 import { DELIVERIES_URL } from '../../services/delivery-api';
-import { DeliveryLogEntry } from '../../services/delivery-feed';
+import { DELIVERY_POLL_INTERVAL_MS, DeliveryLogEntry } from '../../services/delivery-feed';
 import { SUBSCRIPTIONS_URL } from '../../services/subscription-api';
 import { WebhookStore } from '../../services/webhook-store';
 import {
@@ -15,6 +15,7 @@ import {
   labelFor,
   toFields,
   toRequestSummary,
+  toResponseFields,
 } from './delivery-console';
 
 function entry(overrides: Partial<DeliveryLogEntry>): DeliveryLogEntry {
@@ -51,7 +52,9 @@ describe('describeEntry', () => {
 
 describe('formatBody', () => {
   it('pretty-prints JSON and leaves anything else as it is', () => {
-    expect(formatBody('{"ok":true,"items":[1]}')).toBe('{\n  "ok": true,\n  "items": [\n    1\n  ]\n}');
+    expect(formatBody('{"ok":true,"items":[1]}')).toBe(
+      '{\n  "ok": true,\n  "items": [\n    1\n  ]\n}',
+    );
     expect(formatBody('<h1>Bad Gateway</h1>')).toBe('<h1>Bad Gateway</h1>');
     expect(formatBody('')).toBe('');
   });
@@ -60,7 +63,9 @@ describe('formatBody', () => {
 describe('toFields', () => {
   it('lists every value with a readable path', () => {
     expect(
-      toFields('{"type":"order.created","data":{"items":[{"name":"Keyboard"}],"tags":[],"note":null}}'),
+      toFields(
+        '{"type":"order.created","data":{"items":[{"name":"Keyboard"}],"tags":[],"note":null}}',
+      ),
     ).toEqual([
       { label: 'type', value: 'order.created' },
       { label: 'data › items › #1 › name', value: 'Keyboard' },
@@ -71,6 +76,16 @@ describe('toFields', () => {
 
   it('gives up on anything that is not JSON', () => {
     expect(toFields('<h1>Bad Gateway</h1>')).toBeNull();
+  });
+});
+
+describe('toResponseFields', () => {
+  it('explains a signature nobody checked and keeps everything else', () => {
+    expect(toResponseFields('{"accepted":true,"signature":"NoSecret"}')).toEqual([
+      { label: 'accepted', value: 'true' },
+      { label: 'signature', value: 'Not checked' },
+    ]);
+    expect(toResponseFields('not json')).toBeNull();
   });
 });
 
@@ -85,9 +100,10 @@ describe('labelFor', () => {
 });
 
 describe('toRequestSummary', () => {
-  const time = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'medium' }).format(
-    new Date('2026-12-18T12:00:00Z'),
-  );
+  const time = new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+  }).format(new Date('2026-12-18T12:00:00Z'));
 
   it('gives an order one row per JSON field, in the same order', () => {
     const body =
@@ -248,6 +264,8 @@ describe('DeliveryConsole', () => {
     };
 
     const payload: DeliveryPayload = {
+      requestHeaders: 'webhook-id: a1',
+      durationMs: 84,
       requestBody:
         '{"type":"order.created","timestamp":"2026-12-18T12:00:00Z","data":{"orderId":"o-1","items":[{"name":"Keyboard","quantity":2,"price":250}],"total":500}}',
       responseBody: '{"accepted":true}',
@@ -306,12 +324,28 @@ describe('DeliveryConsole', () => {
       expect(detailText()).toContain('$250.00 each');
       expect(detailText()).toContain('$500.00');
       expect(detailText()).toContain('o-1');
-      expect(detailText()).toContain('HTTP 200');
+      expect(detailText()).toContain('HTTP 200 in 84 ms');
+      expect(detailText()).toContain('webhook-id: a1');
+    });
+
+    it('replaces the queued line once the delivery finishes', () => {
+      showDeliveries([delivery('a1', { status: 'Pending', attemptCount: 0, lastAttemptAt: null })]);
+      expect(lines().length).toBe(1);
+
+      vi.advanceTimersByTime(DELIVERY_POLL_INTERVAL_MS);
+      http
+        .expectOne((req) => req.url === `${SUBSCRIPTIONS_URL}/sub-1/deliveries`)
+        .flush({ items: [delivery('a1', {})], nextCursor: null });
+      fixture.detectChanges();
+
+      expect(lines()).toEqual([expect.stringMatching(/OK order\.created/)]);
     });
 
     it('shows a cart event with its own fields', () => {
       showDeliveries([delivery('a1', {})]);
       openWith({
+        requestHeaders: null,
+        durationMs: null,
         requestBody:
           '{"type":"cart.item_removed","timestamp":"2026-12-18T12:00:00Z","data":{"productId":2,"name":"Keyboard","quantity":1,"price":250,"cartQuantity":0}}',
         responseBody: null,

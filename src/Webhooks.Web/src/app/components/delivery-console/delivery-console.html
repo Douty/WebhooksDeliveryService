@@ -5,7 +5,7 @@
         <h2 id="delivery-console-title">Delivery console</h2>
         <app-info-tip
           label="About the delivery console"
-          text="A live log of every message sent to your webhooks. Click a finished line to see what was sent and the reply."
+          text="A live log of every message sent to your webhooks. Open a finished line to follow it step by step and see what was sent."
         />
       </div>
       <span class="connection" [class]="feed.connection()">{{ connectionLabel() }}</span>
@@ -52,7 +52,9 @@
         } @else {
           <details #details class="entry" (toggle)="toggled(entry, details.open)">
             <summary class="line" [class]="entry.kind">
-              <time [attr.datetime]="entry.at.toISOString()">{{ entry.at | date: 'HH:mm:ss' }}</time>
+              <time [attr.datetime]="entry.at.toISOString()">{{
+                entry.at | date: 'HH:mm:ss'
+              }}</time>
               <span class="tag">{{ tags[entry.kind] }}</span>
               <span class="event">{{ entry.eventType }}</span>
               <span class="target">→ {{ entry.webhookName }}</span>
@@ -67,8 +69,14 @@
               } @else if (payload.requestBody === null) {
                 <p class="note">Nothing was saved for this delivery.</p>
               } @else {
+                <app-delivery-steps [entry]="entry" [payload]="payload" />
                 <section class="panel" aria-label="Request">
                   <h3>Request</h3>
+                  @if (payload.requestHeaders) {
+                    <h4>Headers</h4>
+                    <pre class="headers">{{ payload.requestHeaders }}</pre>
+                    <h4>Body</h4>
+                  }
                   @let rows = raw() ? null : toRequestSummary(payload.requestBody);
                   @if (rows) {
                     <dl class="fields">
@@ -99,9 +107,11 @@
                   }
                 </section>
                 <section class="panel" aria-label="Response">
-                  <h3>Response <span class="meta">{{ describe(entry) }}</span></h3>
+                  <h3>
+                    Response <span class="meta">{{ describe(entry) }}</span>
+                  </h3>
                   @if (payload.responseBody) {
-                    @let responseFields = raw() ? null : toFields(payload.responseBody);
+                    @let responseFields = raw() ? null : toResponseFields(payload.responseBody);
                     @if (responseFields) {
                       <dl class="fields">
                         @for (field of responseFields; track $index) {
@@ -115,7 +125,9 @@
                       <pre>{{ formatBody(payload.responseBody) }}</pre>
                     }
                   } @else {
-                    <p class="note">{{ entry.statusCode === null ? 'No response' : 'Empty body' }}</p>
+                    <p class="note">
+                      {{ entry.statusCode === null ? 'No response' : 'Empty body' }}
+                    </p>
                   }
                 </section>
               }
@@ -128,4 +140,3 @@
     </div>
   </section>
 </app-glass-container>
-

@@ -56,10 +56,12 @@ public class DeliveryEndpointsTests(WebhooksApiFactory factory) : IntegrationTes
     }
 
     [Fact]
-    public async Task Payload_ReturnsTheSentAndReceivedBodies()
+    public async Task Payload_ReturnsWhatWasSentAndReceived()
     {
         var delivery = await SeedDeliveryAsync(await SeedEventAsync(), await SeedSubscriptionAsync());
         await WithDbAsync(db => db.Deliveries.Where(d => d.Id == delivery.Id).ExecuteUpdateAsync(u => u
+            .SetProperty(d => d.LastRequestHeaders, "webhook-id: 1")
+            .SetProperty(d => d.LastDurationMs, 84)
             .SetProperty(d => d.LastRequestBody, "{\"type\":\"order.created\"}")
             .SetProperty(d => d.LastResponseBody, "{\"ok\":true}"), Ct));
 
@@ -67,7 +69,7 @@ public class DeliveryEndpointsTests(WebhooksApiFactory factory) : IntegrationTes
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(
-            new DeliveryPayloadResponse("{\"type\":\"order.created\"}", "{\"ok\":true}"),
+            new DeliveryPayloadResponse("webhook-id: 1", "{\"type\":\"order.created\"}", "{\"ok\":true}", 84),
             await response.ReadAsAsync<DeliveryPayloadResponse>());
     }
 

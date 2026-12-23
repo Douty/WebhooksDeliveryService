@@ -196,6 +196,22 @@ public class DeliverySenderTests
     }
 
     [Fact]
+    public async Task SendAsync_SavesTheSentHeadersAndTheDuration()
+    {
+        var (delivery, handler, _) = await SendAsync(StubHttpMessageHandler.Returning(HttpStatusCode.OK));
+
+        var sent = Assert.Single(handler.Requests).Headers;
+        Assert.Equal(
+            [
+                $"webhook-id: {sent["webhook-id"]}",
+                $"webhook-timestamp: {sent["webhook-timestamp"]}",
+                $"webhook-signature: {sent["webhook-signature"]}",
+            ],
+            delivery.LastRequestHeaders!.Split('\n'));
+        Assert.True(delivery.LastDurationMs >= 0);
+    }
+
+    [Fact]
     public async Task SendAsync_KeepsOnlyTheStartOfLargeResponseBodies()
     {
         var (delivery, _, _) = await SendAsync(
@@ -212,5 +228,6 @@ public class DeliverySenderTests
 
         Assert.NotNull(delivery.LastRequestBody);
         Assert.Null(delivery.LastResponseBody);
+        Assert.Null(delivery.LastDurationMs);
     }
 }

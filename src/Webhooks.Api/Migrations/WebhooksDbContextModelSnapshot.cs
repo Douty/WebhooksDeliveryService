@@ -16,7 +16,7 @@ partial class WebhooksDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218055359_AddDeliveryBodies";
+    public override string LastMigrationId => "20261223170840_AddDeliveryTrace";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -42,10 +42,16 @@ partial class WebhooksDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("LastAttemptAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int?>("LastDurationMs")
+                    .HasColumnType("integer");
+
                 b.Property<string>("LastError")
                     .HasColumnType("text");
 
                 b.Property<string>("LastRequestBody")
+                    .HasColumnType("text");
+
+                b.Property<string>("LastRequestHeaders")
                     .HasColumnType("text");
 
                 b.Property<string>("LastResponseBody")

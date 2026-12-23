@@ -11,6 +11,7 @@ describe('WebhookReminderDialog', () => {
   let fixture: ComponentFixture<WebhookReminderDialog>;
   let store: WebhookStore;
   let http: HttpTestingController;
+  let action: ReturnType<typeof vi.fn<() => void>>;
 
   function query<T extends Element>(selector: string): T {
     return fixture.nativeElement.querySelector(selector);
@@ -43,7 +44,8 @@ describe('WebhookReminderDialog', () => {
     fixture = TestBed.createComponent(WebhookReminderDialog);
     store = TestBed.inject(WebhookStore);
     http = TestBed.inject(HttpTestingController);
-    TestBed.inject(WebhookReminder).remind();
+    action = vi.fn<() => void>();
+    TestBed.inject(WebhookReminder).remindBefore(action);
     await fixture.whenStable();
   });
 
@@ -73,8 +75,10 @@ describe('WebhookReminderDialog', () => {
     const [webhook] = store.items();
     const save = http.expectOne(`${HOOKS_API_URL}/${webhook.receiverToken}/secret`);
     expect(save.request.body).toEqual({ secret: 'secret-sub-1' });
+    expect(action).not.toHaveBeenCalled();
     save.flush(null);
     await fixture.whenStable();
+    await vi.waitFor(() => expect(action).toHaveBeenCalledOnce());
 
     expect(store.items()[0]).toEqual(
       expect.objectContaining({ name: DEFAULT_WEBHOOK_NAME, receiverSecret: 'saved' }),

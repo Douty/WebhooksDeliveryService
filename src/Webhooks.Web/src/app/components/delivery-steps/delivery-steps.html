@@ -1,0 +1,9 @@
+<ol class="steps" aria-label="Delivery steps">
+  @for (step of steps(); track $index) {
+    <li class="step" [class]="step.state">
+      <span class="icon" aria-hidden="true">{{ icons[step.state] }}</span>
+      <span class="label">{{ step.label }}</span>
+      <span class="step-detail">{{ step.detail }}</span>
+    </li>
+  }
+</ol>

@@ -27,7 +27,8 @@ public class DeliveryEndpoints : IEndpoints
         {
             var payload = await db.Deliveries.AsNoTracking()
                 .Where(d => d.Id == id)
-                .Select(d => new DeliveryPayloadResponse(d.LastRequestBody, d.LastResponseBody))
+                .Select(d => new DeliveryPayloadResponse(d.LastRequestHeaders, d.LastRequestBody,
+                    d.LastResponseBody, d.LastDurationMs))
                 .FirstOrDefaultAsync(ct);
 
             return payload is null ? Results.NotFound() : Results.Ok(payload);

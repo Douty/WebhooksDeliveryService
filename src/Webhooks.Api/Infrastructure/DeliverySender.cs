@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 
@@ -36,12 +37,17 @@ public class DeliverySender(IHttpClientFactory httpClientFactory)
         request.Headers.Add("webhook-timestamp", timestamp.ToString());
         request.Headers.Add("webhook-signature", signature);
 
+        delivery.LastRequestHeaders = string.Join('\n',
+            request.Headers.Select(header => $"{header.Key}: {string.Join(", ", header.Value)}"));
         delivery.LastRequestBody = body;
         delivery.LastResponseBody = null;
+        delivery.LastDurationMs = null;
+        var startedAt = Stopwatch.GetTimestamp();
 
         try
         {
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            delivery.LastDurationMs = (int)Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
             delivery.LastStatusCode = (int)response.StatusCode;
             delivery.LastError = null;
             delivery.Status = response.IsSuccessStatusCode ? DeliveryStatus.Succeeded : DeliveryStatus.Failed;

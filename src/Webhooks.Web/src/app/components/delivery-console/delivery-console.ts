@@ -8,6 +8,7 @@ import {
   DeliveryLogKind,
   FeedConnection,
 } from '../../services/delivery-feed';
+import { DeliverySteps } from '../delivery-steps/delivery-steps';
 import { GlassContainer } from '../glass-container/glass-container';
 import { InfoTip } from '../info-tip/info-tip';
 
@@ -75,6 +76,16 @@ export function toFields(body: string): PayloadField[] | null {
   };
   walk(parsed, '');
   return fields;
+}
+
+export function toResponseFields(body: string): PayloadField[] | null {
+  return (
+    toFields(body)?.map((field) =>
+      field.label === 'signature' && field.value === 'NoSecret'
+        ? { ...field, value: 'Not checked' }
+        : field,
+    ) ?? null
+  );
 }
 
 export interface SummaryLine {
@@ -179,7 +190,7 @@ export function toRequestSummary(body: string): SummaryRow[] | null {
 }
 
 @Component({
-  imports: [DatePipe, GlassContainer, InfoTip],
+  imports: [DatePipe, DeliverySteps, GlassContainer, InfoTip],
   providers: [DeliveryFeed],
   selector: 'app-delivery-console',
   styleUrl: './delivery-console.scss',
@@ -190,7 +201,7 @@ export class DeliveryConsole {
   protected readonly tags = TAGS;
   protected readonly describe = describeEntry;
   protected readonly formatBody = formatBody;
-  protected readonly toFields = toFields;
+  protected readonly toResponseFields = toResponseFields;
   protected readonly toRequestSummary = toRequestSummary;
   protected readonly raw = signal(false);
   protected readonly payloads = signal<ReadonlyMap<string, DeliveryPayload | 'loading' | 'error'>>(
@@ -199,7 +210,15 @@ export class DeliveryConsole {
 
   private readonly api = inject(DeliveryApi);
 
-  protected readonly lines = computed(() => [...this.feed.entries()].reverse());
+  protected readonly lines = computed(() => {
+    const entries = this.feed.entries();
+    const finished = new Set(
+      entries.filter(({ kind }) => kind !== 'queued').map(({ deliveryId }) => deliveryId),
+    );
+    return entries
+      .filter(({ kind, deliveryId }) => kind !== 'queued' || !finished.has(deliveryId))
+      .reverse();
+  });
   protected readonly connectionLabel = computed(() => CONNECTION_LABELS[this.feed.connection()]);
   protected readonly hint = computed(() =>
     this.feed.connection() === 'idle'

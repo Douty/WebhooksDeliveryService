@@ -54,9 +54,10 @@ export class StoreFront {
   }
 
   protected addToCart(product: Product): void {
-    this.reminder.remind();
-    this.cart.add(product, this.quantityOf(product.id));
-    this.setQuantity(product.id, 1);
+    this.reminder.remindBefore(() => {
+      this.cart.add(product, this.quantityOf(product.id));
+      this.setQuantity(product.id, 1);
+    });
   }
 
   protected showDeliveries(): void {

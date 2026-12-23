@@ -151,7 +151,10 @@ $danger: oklch(78% 0.14 25);
   flex-direction: column-reverse;
   height: var(--console-height);
   min-height: 16rem;
+  container-type: inline-size;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
   padding: 0.6rem 0.85rem;
   border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: 14px;
@@ -205,6 +208,17 @@ $danger: oklch(78% 0.14 25);
     color: rgb(255 255 255 / 0.55);
   }
 
+  @container (min-width: 26rem) {
+    flex-wrap: nowrap;
+    font-size: 0.75rem;
+    white-space: nowrap;
+
+    .target {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
   &.queued .tag {
     color: $warning;
   }
@@ -245,6 +259,13 @@ $danger: oklch(78% 0.14 25);
     }
   }
 
+  &:not([open]) > summary::after {
+    content: 'Steps';
+    margin-left: auto;
+    color: $accent;
+    text-decoration: underline;
+  }
+
   &[open] > summary::before {
     transform: rotate(90deg);
   }
@@ -255,6 +276,10 @@ $danger: oklch(78% 0.14 25);
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
   gap: 0.9rem;
   margin: 0.6rem 0 1rem 2ch;
+}
+
+.attempt > app-delivery-steps {
+  grid-column: 1 / -1;
 }
 
 .panel {
@@ -274,6 +299,16 @@ $danger: oklch(78% 0.14 25);
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: rgb(255 255 255 / 0.75);
+  }
+
+  h4 {
+    margin: 0 0 0.3rem;
+    color: rgb(255 255 255 / 0.6);
+    font-weight: 700;
+  }
+
+  .headers {
+    margin-bottom: 0.9rem;
   }
 
   .meta {

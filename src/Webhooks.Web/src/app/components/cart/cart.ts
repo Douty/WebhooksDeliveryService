@@ -14,6 +14,7 @@ import { CursorShine } from '../../directives/cursor-shine';
 import { CartStore, MAX_QUANTITY } from '../../services/cart-store';
 import { OrderApi, toOrderLine } from '../../services/order-api';
 import { OrderPlaced } from '../../services/order-placed';
+import { WebhookStore } from '../../services/webhook-store';
 import { GlassContainer } from '../glass-container/glass-container';
 import { InfoTip } from '../info-tip/info-tip';
 
@@ -37,6 +38,13 @@ export class Cart {
     const count = this.cart.count();
     return count === 1 ? '1 item' : `${count} items`;
   });
+  protected readonly canWatchDeliveries = computed(
+    () =>
+      !this.cart.items().length &&
+      this.placedOrderTotal() !== null &&
+      this.webhooks.items().length > 0,
+  );
+  private readonly webhooks = inject(WebhookStore);
   private readonly orders = inject(OrderApi);
   private readonly orderPlaced = inject(OrderPlaced);
   private readonly destroyRef = inject(DestroyRef);

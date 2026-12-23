@@ -108,7 +108,7 @@
         Order placed for {{ placedOrderTotal() | currency }}
       }
     </p>
-    @if (!cart.items().length && placedOrderTotal() !== null) {
+    @if (canWatchDeliveries()) {
       <button
         type="button"
         class="frutiger-aero-button medium checkout"
