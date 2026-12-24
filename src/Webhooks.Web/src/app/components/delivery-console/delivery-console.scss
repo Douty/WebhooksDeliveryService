@@ -219,7 +219,8 @@ $danger: oklch(78% 0.14 25);
     }
   }
 
-  &.queued .tag {
+  &.queued .tag,
+  &.retrying .tag {
     color: $warning;
   }
 

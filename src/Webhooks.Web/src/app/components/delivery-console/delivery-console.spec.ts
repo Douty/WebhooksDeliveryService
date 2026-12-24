@@ -27,6 +27,7 @@ function entry(overrides: Partial<DeliveryLogEntry>): DeliveryLogEntry {
     kind: 'delivered',
     at: new Date('2026-12-16T12:00:00Z'),
     attempt: 1,
+    nextAttemptAt: new Date('2026-12-16T12:00:05Z'),
     statusCode: 200,
     error: null,
     ...overrides,
@@ -43,6 +44,15 @@ describe('describeEntry', () => {
     expect(
       describeEntry(entry({ kind: 'failed', statusCode: null, error: 'Request timed out' })),
     ).toBe('Request timed out');
+  });
+
+  it('says when a failed delivery is tried again', () => {
+    expect(describeEntry(entry({ kind: 'retrying', statusCode: 503 }))).toBe(
+      'HTTP 503 · retry in 5s',
+    );
+    expect(
+      describeEntry(entry({ kind: 'retrying', statusCode: null, error: 'Connection failed' })),
+    ).toBe('No reply · retry in 5s');
   });
 
   it('mentions the attempt after the first', () => {
@@ -339,6 +349,27 @@ describe('DeliveryConsole', () => {
       fixture.detectChanges();
 
       expect(lines()).toEqual([expect.stringMatching(/OK order\.created/)]);
+    });
+
+    it('replaces a retrying line and loads the new result when opened', () => {
+      showDeliveries([delivery('a1', { status: 'Pending', lastStatusCode: 503 })]);
+      expect(lines()).toEqual([
+        expect.stringMatching(/RETRY order\.created → Orders HTTP 503 · retry in/),
+      ]);
+      openWith({ ...payload, responseBody: 'busy' });
+      expect(detailText()).toContain('Retry scheduled');
+
+      vi.advanceTimersByTime(DELIVERY_POLL_INTERVAL_MS);
+      http
+        .expectOne((req) => req.url === `${SUBSCRIPTIONS_URL}/sub-1/deliveries`)
+        .flush({ items: [delivery('a1', { attemptCount: 2 })], nextCursor: null });
+      fixture.detectChanges();
+
+      expect(lines()).toEqual([
+        expect.stringMatching(/OK order\.created → Orders HTTP 200 · attempt 2/),
+      ]);
+      openWith(payload);
+      expect(detailText()).not.toContain('Retry scheduled');
     });
 
     it('shows a cart event with its own fields', () => {

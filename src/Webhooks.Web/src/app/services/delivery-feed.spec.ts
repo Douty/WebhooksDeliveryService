@@ -12,6 +12,7 @@ import {
   DELIVERY_POLL_INTERVAL_MS,
   DeliveryFeed,
   MAX_LOG_ENTRIES,
+  MAX_PAGES_PER_POLL,
   pollCursor,
 } from './delivery-feed';
 import { DELIVERY_PAGE_SIZE, SUBSCRIPTIONS_URL } from './subscription-api';
@@ -57,7 +58,11 @@ describe('pollCursor', () => {
 
   it('continues after the newest delivery when every delivery is settled', () => {
     expect(
-      pollCursor([delivery('a1', 'Succeeded'), delivery('a3', 'Failed'), delivery('a2', 'Succeeded')]),
+      pollCursor([
+        delivery('a1', 'Succeeded'),
+        delivery('a3', 'Failed'),
+        delivery('a2', 'Succeeded'),
+      ]),
     ).toBe('a3');
   });
 
@@ -161,7 +166,11 @@ describe('DeliveryFeed', () => {
       page(delivery('a2', 'Failed', { lastStatusCode: 500, lastError: null })),
     );
 
-    expect(feed.entries().at(-1)).toMatchObject({ deliveryId: 'a2', kind: 'failed', statusCode: 500 });
+    expect(feed.entries().at(-1)).toMatchObject({
+      deliveryId: 'a2',
+      kind: 'failed',
+      statusCode: 500,
+    });
     expect(feed.counts()).toEqual({ pending: 0, delivered: 1, failed: 1 });
 
     nextPoll();
@@ -207,6 +216,44 @@ describe('DeliveryFeed', () => {
     expect(feed.connection()).toBe('live');
   });
 
+  it('logs every failed attempt while a delivery is retried', () => {
+    show(webhook('sub-1'));
+    const retrying = (attemptCount: number) =>
+      delivery('a1', 'Pending', { attemptCount, lastStatusCode: 503 });
+    expectPoll('sub-1').flush(page(retrying(1)));
+    nextPoll();
+    expectPoll('sub-1').flush(page(retrying(1)));
+    nextPoll();
+    expectPoll('sub-1').flush(page(retrying(2)));
+
+    expect(feed.entries().map(({ kind, attempt }) => [kind, attempt])).toEqual([
+      ['retrying', 1],
+      ['retrying', 2],
+    ]);
+    expect(feed.counts()).toEqual({ pending: 1, delivered: 0, failed: 0 });
+  });
+
+  it('reads the pages after a waiting delivery', () => {
+    show(webhook('sub-1'));
+    expectPoll('sub-1').flush({ items: [delivery('a1', 'Pending')], nextCursor: 'a1' });
+    expectPoll('sub-1', 'a1').flush(page(delivery('a2', 'Succeeded')));
+
+    expect(feed.entries().map(({ deliveryId }) => deliveryId)).toEqual(['a1', 'a2']);
+  });
+
+  it('stops after the page limit', () => {
+    show(webhook('sub-1'));
+    for (let i = 0; i < MAX_PAGES_PER_POLL; i++) {
+      expectPoll('sub-1', i === 0 ? null : `d${i - 1}`).flush({
+        items: [delivery(`d${i}`, 'Succeeded')],
+        nextCursor: `d${i}`,
+      });
+    }
+
+    http.expectNone(() => true);
+    expect(feed.counts().delivered).toBe(MAX_PAGES_PER_POLL);
+  });
+
   it('stops polling a removed webhook and drops its counts', () => {
     show(webhook('sub-1'));
     expectPoll('sub-1').flush(page(delivery('a1', 'Succeeded')));
@@ -221,7 +268,10 @@ describe('DeliveryFeed', () => {
   });
 
   it('keeps only the latest log entries', () => {
-    const ids = Array.from({ length: MAX_LOG_ENTRIES + 5 }, (_, i) => `d${String(i).padStart(4, '0')}`);
+    const ids = Array.from(
+      { length: MAX_LOG_ENTRIES + 5 },
+      (_, i) => `d${String(i).padStart(4, '0')}`,
+    );
     show(webhook('sub-1'));
     expectPoll('sub-1').flush(page(...ids.map((id) => delivery(id, 'Succeeded'))));
 

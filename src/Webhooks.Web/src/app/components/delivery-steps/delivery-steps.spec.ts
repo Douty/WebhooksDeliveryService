@@ -10,6 +10,7 @@ const entry: DeliveryLogEntry = {
   kind: 'delivered',
   at: new Date('2026-12-16T12:00:00Z'),
   attempt: 1,
+  nextAttemptAt: new Date('2026-12-16T12:00:05Z'),
   statusCode: 200,
   error: null,
 };
@@ -41,6 +42,27 @@ describe('toSteps', () => {
     expect(steps.at(-1)).toEqual(
       expect.objectContaining({ label: 'Signature not checked', state: 'skipped' }),
     );
+  });
+
+  it('ends with the next attempt while a retry is waiting', () => {
+    const steps = toSteps(
+      {
+        ...entry,
+        kind: 'retrying',
+        statusCode: 503,
+        nextAttemptAt: new Date(2026, 11, 16, 12, 0, 5),
+      },
+      { ...payload, responseBody: null },
+    );
+
+    expect(steps.at(-2)).toEqual(
+      expect.objectContaining({ label: 'Response received', state: 'failed' }),
+    );
+    expect(steps.at(-1)).toEqual({
+      label: 'Retry scheduled',
+      detail: 'Attempt 2 at 12:00:05',
+      state: 'skipped',
+    });
   });
 
   it('ends with the error when nothing came back', () => {

@@ -5,23 +5,27 @@ import {
   catchError,
   EMPTY,
   exhaustMap,
+  expand,
   filter,
   forkJoin,
   map,
   Observable,
   of,
+  reduce,
   switchMap,
+  take,
   timer,
 } from 'rxjs';
-import { Delivery, DeliveryStatus } from '../models/delivery';
+import { Delivery, DeliveryPage } from '../models/delivery';
 import { Webhook } from '../models/webhook';
 import { SubscriptionApi } from './subscription-api';
 import { WebhookStore } from './webhook-store';
 
 export const DELIVERY_POLL_INTERVAL_MS = 2000;
 export const MAX_LOG_ENTRIES = 200;
+export const MAX_PAGES_PER_POLL = 10;
 
-export type DeliveryLogKind = 'queued' | 'delivered' | 'failed';
+export type DeliveryLogKind = 'queued' | 'retrying' | 'delivered' | 'failed';
 export type FeedConnection = 'idle' | 'connecting' | 'live' | 'offline';
 
 export interface DeliveryLogEntry {
@@ -32,6 +36,7 @@ export interface DeliveryLogEntry {
   kind: DeliveryLogKind;
   at: Date;
   attempt: number;
+  nextAttemptAt: Date;
   statusCode: number | null;
   error: string | null;
 }
@@ -48,17 +53,25 @@ interface PollResult {
   failed: boolean;
 }
 
-const LOG_KINDS: Record<DeliveryStatus, DeliveryLogKind> = {
-  Pending: 'queued',
-  Succeeded: 'delivered',
-  Failed: 'failed',
-};
+function logKind({ status, attemptCount }: Delivery): DeliveryLogKind {
+  switch (status) {
+    case 'Pending':
+      return attemptCount > 0 ? 'retrying' : 'queued';
+    case 'Succeeded':
+      return 'delivered';
+    case 'Failed':
+      return 'failed';
+  }
+}
 
 export function pollCursor(deliveries: Iterable<Delivery>): string | undefined {
   const all = [...deliveries];
   const firstPending = all
     .filter((delivery) => delivery.status === 'Pending')
-    .reduce<string | undefined>((min, { id }) => (min === undefined || id < min ? id : min), undefined);
+    .reduce<string | undefined>(
+      (min, { id }) => (min === undefined || id < min ? id : min),
+      undefined,
+    );
 
   let cursor: string | undefined;
   for (const { id } of all) {
@@ -117,7 +130,12 @@ export class DeliveryFeed {
   private poll(webhook: Webhook): Observable<PollResult> {
     const cursor = pollCursor(this.known.get(webhook.id)?.values() ?? []);
     return this.api.listDeliveries(webhook.id, cursor).pipe(
-      map((page): PollResult => ({ webhook, deliveries: page.items, failed: false })),
+      expand((page) =>
+        page.nextCursor ? this.api.listDeliveries(webhook.id, page.nextCursor) : EMPTY,
+      ),
+      take(MAX_PAGES_PER_POLL),
+      reduce<DeliveryPage, Delivery[]>((all, page) => [...all, ...page.items], []),
+      map((deliveries): PollResult => ({ webhook, deliveries, failed: false })),
       catchError((error) => of({ webhook, deliveries: [], failed: !isNotFound(error) })),
     );
   }
@@ -129,7 +147,10 @@ export class DeliveryFeed {
       for (const delivery of deliveries) {
         const previous = known.get(delivery.id);
         known.set(delivery.id, delivery);
-        if (previous?.status !== delivery.status) {
+        if (
+          previous?.status !== delivery.status ||
+          previous.attemptCount !== delivery.attemptCount
+        ) {
           added.push(this.toEntry(webhook, delivery));
         }
       }
@@ -148,9 +169,10 @@ export class DeliveryFeed {
       deliveryId: delivery.id,
       webhookName: webhook.name,
       eventType: delivery.eventType,
-      kind: LOG_KINDS[delivery.status],
+      kind: logKind(delivery),
       at: new Date(delivery.lastAttemptAt ?? delivery.nextAttemptAt),
       attempt: delivery.attemptCount,
+      nextAttemptAt: new Date(delivery.nextAttemptAt),
       statusCode: delivery.lastStatusCode,
       error: delivery.lastError,
     };

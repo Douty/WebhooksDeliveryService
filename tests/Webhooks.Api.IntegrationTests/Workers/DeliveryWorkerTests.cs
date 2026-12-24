@@ -73,16 +73,42 @@ public class DeliveryWorkerTests(WebhooksApiFactory factory) : IntegrationTestBa
     }
 
     [Fact]
-    public async Task DueDelivery_IsMarkedFailed_WhenSubscriberReturnsError()
+    public async Task DueDelivery_IsMarkedFailed_WhenSubscriberRejectsIt()
     {
-        Factory.Receiver.ResponseStatus = HttpStatusCode.ServiceUnavailable;
+        Factory.Receiver.ResponseStatus = HttpStatusCode.BadRequest;
         var seeded = await SeedDeliveryAsync(await SeedEventAsync(), await SeedSubscriptionAsync());
 
         var delivery = await RunUntilAttemptedAsync(seeded.Id);
 
         Assert.Equal(DeliveryStatus.Failed, delivery.Status);
-        Assert.Equal(503, delivery.LastStatusCode);
+        Assert.Equal(400, delivery.LastStatusCode);
         Assert.Equal(1, delivery.AttemptCount);
+    }
+
+    [Fact]
+    public async Task TemporaryFailure_IsRetriedLaterAndSucceeds()
+    {
+        Factory.Receiver.ResponseStatus = HttpStatusCode.ServiceUnavailable;
+        var seeded = await SeedDeliveryAsync(await SeedEventAsync(), await SeedSubscriptionAsync());
+
+        await RunWorkerUntilAsync(async () => (await FindDeliveryAsync(seeded.Id))!.AttemptCount > 0);
+
+        var waiting = await FindDeliveryAsync(seeded.Id);
+        Assert.Equal(DeliveryStatus.Pending, waiting!.Status);
+        Assert.Equal(1, waiting.AttemptCount);
+        Assert.Equal(503, waiting.LastStatusCode);
+        Assert.True(waiting.NextAttemptAt > waiting.LastAttemptAt);
+
+        Factory.Receiver.ResponseStatus = HttpStatusCode.OK;
+        await WithDbAsync(db => db.Deliveries.Where(d => d.Id == seeded.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(d => d.NextAttemptAt, DateTimeOffset.UtcNow), Ct));
+        var delivery = await RunUntilAttemptedAsync(seeded.Id);
+
+        Assert.Equal(DeliveryStatus.Succeeded, delivery.Status);
+        Assert.Equal(2, delivery.AttemptCount);
+        Assert.Equal(200, delivery.LastStatusCode);
+        Assert.Equal(2, Factory.Receiver.Received.Count);
+        Assert.All(Factory.Receiver.Received, request => Assert.Equal(seeded.Id.ToString(), request.Headers["webhook-id"]));
     }
 
     [Fact]

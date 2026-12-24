@@ -1,3 +1,4 @@
+import { formatDate } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { WEBHOOK_EVENTS } from '../../data/webhook-events';
 import { DeliveryPayload } from '../../models/delivery';
@@ -43,6 +44,14 @@ function signatureStep(responseBody: string | null): DeliveryStep | undefined {
   }
 }
 
+function retryStep(entry: DeliveryLogEntry): DeliveryStep {
+  return {
+    label: 'Retry scheduled',
+    detail: `Attempt ${entry.attempt + 1} at ${formatDate(entry.nextAttemptAt, 'HH:mm:ss', 'en-US')}`,
+    state: 'skipped',
+  };
+}
+
 export function toSteps(entry: DeliveryLogEntry, payload: DeliveryPayload): DeliveryStep[] {
   const event = WEBHOOK_EVENTS.find(({ type }) => type === entry.eventType);
   const signature = signatureStep(payload.responseBody);
@@ -52,6 +61,7 @@ export function toSteps(entry: DeliveryLogEntry, payload: DeliveryPayload): Deli
     { label: 'Sent', detail: `to ${entry.webhookName}`, state: 'done' },
     responseStep(entry, payload.durationMs),
     ...(signature ? [signature] : []),
+    ...(entry.kind === 'retrying' ? [retryStep(entry)] : []),
   ];
 }
 

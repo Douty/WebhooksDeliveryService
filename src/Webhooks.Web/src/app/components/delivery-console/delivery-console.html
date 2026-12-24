@@ -5,7 +5,7 @@
         <h2 id="delivery-console-title">Delivery console</h2>
         <app-info-tip
           label="About the delivery console"
-          text="A live log of every message sent to your webhooks. Open a finished line to follow it step by step and see what was sent."
+          text="A live log of every message sent to your webhooks. Failed messages are retried up to 3 times if the problem looks temporary. Open a line to follow it step by step and see what was sent."
         />
       </div>
       <span class="connection" [class]="feed.connection()">{{ connectionLabel() }}</span>
@@ -60,7 +60,7 @@
               <span class="target">→ {{ entry.webhookName }}</span>
               <span class="detail">{{ describe(entry) }}</span>
             </summary>
-            @let payload = payloads().get(entry.deliveryId);
+            @let payload = payloads().get(entry.sequence);
             <div class="attempt">
               @if (payload === 'error') {
                 <p class="note error">Couldn't load this delivery. Close and reopen to retry.</p>

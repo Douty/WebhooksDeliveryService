@@ -14,6 +14,7 @@ import { InfoTip } from '../info-tip/info-tip';
 
 const TAGS: Record<DeliveryLogKind, string> = {
   queued: 'QUEUED',
+  retrying: 'RETRY',
   delivered: 'OK',
   failed: 'FAIL',
 };
@@ -25,15 +26,22 @@ const CONNECTION_LABELS: Record<FeedConnection, string> = {
   offline: 'API unreachable',
 };
 
+function secondsUntilRetry({ at, nextAttemptAt }: DeliveryLogEntry): number {
+  return Math.max(1, Math.round((nextAttemptAt.getTime() - at.getTime()) / 1000));
+}
+
 export function describeEntry(entry: DeliveryLogEntry): string {
+  const result =
+    entry.statusCode === null ? (entry.error ?? 'Unknown error') : `HTTP ${entry.statusCode}`;
   const attempt = entry.attempt > 1 ? ` · attempt ${entry.attempt}` : '';
   switch (entry.kind) {
     case 'queued':
       return 'waiting to send';
+    case 'retrying':
+      return `${entry.statusCode === null ? 'No reply' : result} · retry in ${secondsUntilRetry(entry)}s`;
     case 'delivered':
-      return `HTTP ${entry.statusCode}${attempt}`;
     case 'failed':
-      return `${entry.statusCode === null ? (entry.error ?? 'Unknown error') : `HTTP ${entry.statusCode}`}${attempt}`;
+      return `${result}${attempt}`;
   }
 }
 
@@ -204,7 +212,7 @@ export class DeliveryConsole {
   protected readonly toResponseFields = toResponseFields;
   protected readonly toRequestSummary = toRequestSummary;
   protected readonly raw = signal(false);
-  protected readonly payloads = signal<ReadonlyMap<string, DeliveryPayload | 'loading' | 'error'>>(
+  protected readonly payloads = signal<ReadonlyMap<number, DeliveryPayload | 'loading' | 'error'>>(
     new Map(),
   );
 
@@ -212,11 +220,9 @@ export class DeliveryConsole {
 
   protected readonly lines = computed(() => {
     const entries = this.feed.entries();
-    const finished = new Set(
-      entries.filter(({ kind }) => kind !== 'queued').map(({ deliveryId }) => deliveryId),
-    );
+    const latest = new Map(entries.map(({ deliveryId, sequence }) => [deliveryId, sequence]));
     return entries
-      .filter(({ kind, deliveryId }) => kind !== 'queued' || !finished.has(deliveryId))
+      .filter(({ deliveryId, sequence }) => latest.get(deliveryId) === sequence)
       .reverse();
   });
   protected readonly connectionLabel = computed(() => CONNECTION_LABELS[this.feed.connection()]);
@@ -227,19 +233,19 @@ export class DeliveryConsole {
   );
 
   protected toggled(entry: DeliveryLogEntry, open: boolean): void {
-    const current = this.payloads().get(entry.deliveryId);
+    const current = this.payloads().get(entry.sequence);
     if (!open || (current && current !== 'error')) {
       return;
     }
 
-    this.setPayload(entry.deliveryId, 'loading');
+    this.setPayload(entry.sequence, 'loading');
     this.api.payload(entry.deliveryId).subscribe({
-      next: (payload) => this.setPayload(entry.deliveryId, payload),
-      error: () => this.setPayload(entry.deliveryId, 'error'),
+      next: (payload) => this.setPayload(entry.sequence, payload),
+      error: () => this.setPayload(entry.sequence, 'error'),
     });
   }
 
-  private setPayload(deliveryId: string, value: DeliveryPayload | 'loading' | 'error'): void {
-    this.payloads.update((current) => new Map(current).set(deliveryId, value));
+  private setPayload(sequence: number, value: DeliveryPayload | 'loading' | 'error'): void {
+    this.payloads.update((current) => new Map(current).set(sequence, value));
   }
 }

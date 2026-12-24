@@ -65,9 +65,41 @@ dotnet run -c Release --project benchmarks/Webhooks.Benchmarks -- load --connect
 
 Run the harness with no arguments to see every option. Each command accepts `--output <file>` to save what it prints.
 
+## Parallel sending: before and after
+
+The worker used to send one delivery at a time and save after each one. It now sends a batch of up to 20 at once and saves the results together.
+
+Measured on 2026-12-23 on the same machine as the reference run below. "Before" is commit `c093678`, "after" is `5ddcd83`.
+
+| Test | Before | After | Gain |
+|---|---|---|---|
+| 50 ms receiver | 18 deliveries/s | **344 deliveries/s** | 19x |
+| Instant receiver | 378 deliveries/s | **2,624 deliveries/s** | 6.9x |
+| 50 ms receiver, worker limited to 300 MB and 0.25 CPU | 16 deliveries/s | **272 deliveries/s** | 17x |
+
+How it was measured:
+
+- **Runs:** each number is the median of three runs, alternating between before and after. The limited "before" is a single run.
+- **Deliveries per run:** 500 before and 10,000 after (50 ms), 10,000 before and 20,000 after (instant), 300 before and 3,000 after (limited). The slower version gets fewer so that its runs stay short.
+- **Spread:** the three 50 ms "after" runs gave 333, 344 and 348 deliveries/s.
+- **Memory:** the worker process peaked at 79 MB in the limited runs.
+
+What it doesn't show: the fake receiver runs inside the benchmark process, so there are no real network connections or TLS. Only the worker was limited, not Postgres. Expect lower numbers in production.
+
+To measure the current code with the 50 ms receiver:
+
+```powershell
+docker compose -f benchmarks/compose.yaml up -d --wait db
+docker compose -f benchmarks/compose.yaml run --rm --build --no-deps worker-slow worker --connection "Host=db;Port=5432;Database=webhooks_bench;Username=bench;Password=bench" --deliveries 10000 --receiver-latency-ms 50
+```
+
+For the "before" number, check out `c093678` and run the same commands with `--deliveries 500`.
+
 ## Reference run
 
 Run with Compose on 2026-12-09 at commit `7f315e1`: AMD Ryzen 9 7950X3D (16 cores), 63 GB RAM, Windows 11, Docker Desktop 29.8 (WSL2), PostgreSQL 18.6.
+
+This run predates parallel sending, so its worker throughput rows show the old one-at-a-time worker.
 
 | Test | Result |
 |---|---|

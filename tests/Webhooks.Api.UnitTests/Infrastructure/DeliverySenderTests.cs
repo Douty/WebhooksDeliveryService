@@ -111,9 +111,7 @@ public class DeliverySenderTests
     [InlineData(HttpStatusCode.MovedPermanently)]
     [InlineData(HttpStatusCode.BadRequest)]
     [InlineData(HttpStatusCode.NotFound)]
-    [InlineData(HttpStatusCode.InternalServerError)]
-    [InlineData(HttpStatusCode.ServiceUnavailable)]
-    public async Task SendAsync_MarksFailed_OnNonSuccessStatus(HttpStatusCode status)
+    public async Task SendAsync_MarksFailed_OnPermanentErrorStatus(HttpStatusCode status)
     {
         var (delivery, _, _) = await SendAsync(StubHttpMessageHandler.Returning(status));
 
@@ -124,12 +122,39 @@ public class DeliverySenderTests
         Assert.NotNull(delivery.LastAttemptAt);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task SendAsync_SchedulesRetry_OnTemporaryErrorStatus(HttpStatusCode status)
+    {
+        var (delivery, _, _) = await SendAsync(StubHttpMessageHandler.Returning(status));
+
+        Assert.Equal(DeliveryStatus.Pending, delivery.Status);
+        Assert.Equal((int)status, delivery.LastStatusCode);
+        Assert.Equal(1, delivery.AttemptCount);
+        Assert.True(delivery.NextAttemptAt > delivery.LastAttemptAt);
+    }
+
     [Fact]
-    public async Task SendAsync_MarksFailed_WhenConnectionFails()
+    public async Task SendAsync_MarksFailed_WhenTheLastAttemptFails()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.ServiceUnavailable);
+        var delivery = CreateDelivery();
+        delivery.AttemptCount = RetryPolicy.MaxAttempts - 1;
+
+        await new DeliverySender(new StubHttpClientFactory(handler)).SendAsync(delivery, TestContext.Current.CancellationToken);
+
+        Assert.Equal(DeliveryStatus.Failed, delivery.Status);
+        Assert.Equal(RetryPolicy.MaxAttempts, delivery.AttemptCount);
+    }
+
+    [Fact]
+    public async Task SendAsync_SchedulesRetry_WhenConnectionFails()
     {
         var (delivery, _, _) = await SendAsync(StubHttpMessageHandler.Throwing(new HttpRequestException("refused")));
 
-        Assert.Equal(DeliveryStatus.Failed, delivery.Status);
+        Assert.Equal(DeliveryStatus.Pending, delivery.Status);
         Assert.Null(delivery.LastStatusCode);
         Assert.Equal("Connection failed", delivery.LastError);
         Assert.Equal(1, delivery.AttemptCount);
@@ -137,11 +162,11 @@ public class DeliverySenderTests
     }
 
     [Fact]
-    public async Task SendAsync_MarksFailed_WhenRequestTimesOut()
+    public async Task SendAsync_SchedulesRetry_WhenRequestTimesOut()
     {
         var (delivery, _, _) = await SendAsync(StubHttpMessageHandler.Throwing(new TaskCanceledException("timeout")));
 
-        Assert.Equal(DeliveryStatus.Failed, delivery.Status);
+        Assert.Equal(DeliveryStatus.Pending, delivery.Status);
         Assert.Null(delivery.LastStatusCode);
         Assert.Equal("Request timed out", delivery.LastError);
         Assert.Equal(1, delivery.AttemptCount);

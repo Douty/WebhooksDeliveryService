@@ -65,8 +65,16 @@ public class DeliverySender(IHttpClientFactory httpClientFactory)
             delivery.LastError = "Connection failed";
             delivery.Status = DeliveryStatus.Failed;
         }
+        var attemptedAt = DateTimeOffset.UtcNow;
         delivery.AttemptCount++;
-        delivery.LastAttemptAt = DateTimeOffset.UtcNow;
+        delivery.LastAttemptAt = attemptedAt;
+
+        if (delivery.Status == DeliveryStatus.Failed
+            && RetryPolicy.NextDelay(delivery.AttemptCount, delivery.LastStatusCode) is { } delay)
+        {
+            delivery.Status = DeliveryStatus.Pending;
+            delivery.NextAttemptAt = attemptedAt + delay;
+        }
 
     }
 
